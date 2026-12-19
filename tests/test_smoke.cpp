@@ -20,7 +20,7 @@ TEST_CASE(domain_chay_voi_fake) {
 
 TEST_CASE(fake_storage_gia_lap_loi_ghi) {
     parking::fake::InMemoryStorage storage;
-    storage.failNextWrite = true;
+    storage.setFailNextWrite();
     CHECK_THROWS(storage.saveSnapshot("x"), std::runtime_error);
     CHECK_NOTHROW(storage.saveSnapshot("x"));  // chỉ hỏng đúng 1 lần
 }

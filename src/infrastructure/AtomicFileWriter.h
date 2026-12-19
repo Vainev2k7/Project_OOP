@@ -1,7 +1,7 @@
 #ifndef PARKING_INFRA_ATOMIC_FILE_WRITER_H
 #define PARKING_INFRA_ATOMIC_FILE_WRITER_H
 
-#include "infra/IoError.h"
+#include "infrastructure/IoError.h"
 
 #include <cstdio>
 #include <filesystem>

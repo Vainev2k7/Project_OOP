@@ -8,8 +8,8 @@
 #include "domain/value/Money.h"
 #include "fakes/FailingReportExporter.h"
 #include "fakes/MemoryReportExporter.h"
-#include "infra/IoError.h"
-#include "infra/ReportExporters.h"
+#include "infrastructure/IoError.h"
+#include "infrastructure/ReportExporters.h"
 
 #include <filesystem>
 #include <memory>
@@ -162,7 +162,7 @@ void testShiftReportAndExporters(const fs::path& tmpDir) {
 
 } // namespace
 
-int main() {
+int test_yc3() {
     const fs::path tmpDir = fs::path("tests") / "tmp" / "yc3_test";
     std::error_code ec;
     fs::remove_all(tmpDir, ec);
@@ -172,5 +172,5 @@ int main() {
     testShiftReportAndExporters(tmpDir);
 
     fs::remove_all(tmpDir, ec);
-    return parking::test::summarize("test_yc3");
+    return 0;
 }

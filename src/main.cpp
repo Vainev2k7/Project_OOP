@@ -13,7 +13,7 @@ int main() {
     std::filesystem::create_directories("data");
 
     parking::infra::SystemClock clock;
-    parking::infra::FileStorage storage("data/lot_state.dat", "data/events.log");
+    parking::infra::FileStorage storage("data");
     parking::infra::ConsoleNotifier notifier(std::cerr);
 
     parking::ParkingLot lot(clock, storage, notifier);

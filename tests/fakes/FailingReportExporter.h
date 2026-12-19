@@ -2,7 +2,7 @@
 #define PARKING_TESTS_FAKES_FAILING_REPORT_EXPORTER_H
 
 #include "domain/port/IReportExporter.h"
-#include "infra/IoError.h"
+#include "infrastructure/IoError.h"
 
 #include <string>
 #include <utility>

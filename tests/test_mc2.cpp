@@ -2,9 +2,9 @@
 #include "domain/common/DomainError.h"
 #include "domain/port/IStorage.h"
 #include "fakes/InMemoryStorage.h"
-#include "infra/AtomicFileWriter.h"
-#include "infra/FileStorage.h"
-#include "infra/IoError.h"
+#include "infrastructure/AtomicFileWriter.h"
+#include "infrastructure/FileStorage.h"
+#include "infrastructure/IoError.h"
 
 #include <filesystem>
 #include <fstream>
@@ -146,7 +146,7 @@ void testInMemoryStorageFake() {
 
 } // namespace
 
-int main() {
+int test_mc2() {
     const fs::path tmpDir = fs::path("tests") / "tmp" / "mc2_test";
     std::error_code ec;
     fs::remove_all(tmpDir, ec);
@@ -157,5 +157,5 @@ int main() {
     testInMemoryStorageFake();
 
     fs::remove_all(tmpDir, ec);
-    return parking::test::summarize("test_mc2");
+    return 0;
 }
