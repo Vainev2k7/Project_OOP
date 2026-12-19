@@ -1,25 +1,28 @@
-#ifndef PARKING_DOMAIN_CASH_ENTRY_H
-#define PARKING_DOMAIN_CASH_ENTRY_H
+#ifndef PARKING_DOMAIN_VALUE_CASH_ENTRY_H
+#define PARKING_DOMAIN_VALUE_CASH_ENTRY_H
 
-#include "DateTime.h"
-#include "Money.h"
-#include "Types.h"
+#include "domain/common/DomainError.h"
+#include "domain/common/Types.h"
+#include "domain/value/DateTime.h"
+#include "domain/value/Money.h"
 
 #include <optional>
-#include <stdexcept>
 
 namespace parking {
 
 enum class CashCategory {
-    TicketFee,     // Tiền vé
-    OvernightFee,   // Phí qua đêm
-    LostTicketFine,   // Khoảng tiền phạt mất thẻ
-    MonthlyPassRegister, //Đăng kí thẻ tháng
-    MonthlyPassRenew, //Cấp lại thẻ tháng
-    MonthlyPassLostFineAndReissue // Khoảng phạt khi mất thẻ và tiền cấp thẻ
+    TicketFee,                    // Tiền vé lượt
+    OvernightFee,                 // Phí qua đêm
+    LostTicketFine,               // Phạt mất thẻ lượt
+    MonthlyPassRegister,          // Đăng ký thẻ tháng
+    MonthlyPassRenew,             // Gia hạn thẻ tháng
+    MonthlyPassLostFineAndReissue // Phạt mất thẻ tháng & cấp lại
 };
 
-
+// CAM KẾT:
+// - Value Object bất biến (Rule of Zero), có so sánh bằng theo toàn bộ giá trị.
+// - entryId_ > 0; amount_ > 0đ (không tạo CashEntry cho khoản 0đ).
+// - Khoản thu thuộc nhóm thẻ tháng bắt buộc có collectedAtGate_ == false.
 class CashEntry {
 public:
     CashEntry(long long entryId,
@@ -35,13 +38,13 @@ public:
           collectedAtGate_(collectedAtGate),
           sessionId_(sessionId) {
         if (entryId_ <= 0) {
-            throw std::invalid_argument("CashEntry: entryId phai lon hon 0");
+            throw DomainError("CashEntry: entryId phải lớn hơn 0");
         }
         if (amount_.vnd() <= 0) {
-            throw std::invalid_argument("CashEntry: so tien thu phai lon hon 0");
+            throw DomainError("CashEntry: số tiền thu phải lớn hơn 0");
         }
         if (isMonthlyPassCategory(category_) && collectedAtGate_) {
-            throw std::invalid_argument("CashEntry: khoan the thang phai co collectedAtGate == false");
+            throw DomainError("CashEntry: khoản thẻ tháng phải có collectedAtGate == false");
         }
     }
 
@@ -54,7 +57,7 @@ public:
 
     static bool isMonthlyPassCategory(CashCategory cat) {
         return cat == CashCategory::MonthlyPassRegister ||
-               cat == CashCategory::MonthlyPassRenew ||                         
+               cat == CashCategory::MonthlyPassRenew ||
                cat == CashCategory::MonthlyPassLostFineAndReissue;
     }
 
@@ -77,9 +80,9 @@ private:
     CashCategory category_;
     Money amount_;
     bool collectedAtGate_;
-    std::optional<SessionId> sessionId_; // Người đọc code có thể không hiểu quy ước ngầm nếu gắn giá trị -1 hoặc 0 và không dùng con trỏ vì không cần cấp phát bộ nhớ Heap và không rò rỉ bộ nhớ.
+    std::optional<SessionId> sessionId_;
 };
 
-} 
+} // namespace parking
 
-#endif 
+#endif // PARKING_DOMAIN_VALUE_CASH_ENTRY_H

@@ -1,33 +1,36 @@
-#ifndef PARKING_DOMAIN_SHIFT_REPORT_DATA_H
-#define PARKING_DOMAIN_SHIFT_REPORT_DATA_H
+#ifndef PARKING_DOMAIN_VALUE_SHIFT_REPORT_DATA_H
+#define PARKING_DOMAIN_VALUE_SHIFT_REPORT_DATA_H
 
-#include "DateTime.h"
-#include "Money.h"
-#include "Types.h"
+#include "domain/common/DomainError.h"
+#include "domain/common/Types.h"
+#include "domain/value/DateTime.h"
+#include "domain/value/Money.h"
 
 #include <array>
-#include <stdexcept>
+#include <cstddef>
 
 namespace parking {
 
 enum class ReportMode {
-    Preview,    // Xem giua ca, khong doi moc ca
-    CloseShift  // Chot ca, chuyen moc ca sang shiftEnd
+    Preview,   // Xem giữa ca, không đổi mốc ca
+    CloseShift // Chốt ca, chuyển mốc ca sang shiftEnd
 };
 
 class ShiftReportGenerator;
 
-// Cam ket (D3 Muc 2.1):
-// - carriedOver + entries - exits == remainingTotal == tong remainingByZone
-// - gateRevenue <= totalRevenue
-// - Chi ShiftReportGenerator duoc phep tao
+// CAM KẾT:
+// - Value Object bất biến (Rule of Zero), chỉ ShiftReportGenerator được phép khởi tạo.
+// - shiftEnd_ >= shiftStart_; mọi số lượng xe và tồn bãi đều >= 0.
+// - carriedOver_ + entries_ - exits_ == remainingTotal_ == tổng remainingByZone_.
+// - gateRevenue_ <= totalRevenue_ và gateRevenue_ + managementRevenue_ == totalRevenue_.
+// - Tổng các loại lượt ra (normal + ngoại lệ) == exits_.
 class ShiftReportData {
 public:
     const DateTime& shiftStart() const { return shiftStart_; }
     const DateTime& shiftEnd() const { return shiftEnd_; }
     ReportMode mode() const { return mode_; }
 
-    // Phan 1: Luu luong & ton bai
+    // Phần 1: Lưu lượng & tồn bãi
     int carriedOver() const { return carriedOver_; }
     int entries() const { return entries_; }
     int exits() const { return exits_; }
@@ -37,12 +40,12 @@ public:
         return remainingByZone_[static_cast<std::size_t>(zone)];
     }
 
-    // Phan 2: Doanh thu
+    // Phần 2: Doanh thu
     const Money& gateRevenue() const { return gateRevenue_; }
     const Money& managementRevenue() const { return managementRevenue_; }
     const Money& totalRevenue() const { return totalRevenue_; }
 
-    // Phan 3: Thong ke ngoai le ban giao
+    // Phần 3: Thống kê ngoại lệ bàn giao
     int normalExits() const { return normalExits_; }
     int lostTicketCardExits() const { return lostTicketCardExits_; }
     int lostMonthlyPassExits() const { return lostMonthlyPassExits_; }
@@ -107,27 +110,27 @@ private:
           lostMonthlyPassExits_(lostMonthlyPassExits),
           plateTypoExits_(plateTypoExits) {
         if (shiftEnd_ < shiftStart_) {
-            throw std::invalid_argument("ShiftReportData: shiftEnd khong duoc nho hon shiftStart");
+            throw DomainError("ShiftReportData: shiftEnd không được nhỏ hơn shiftStart");
         }
         if (carriedOver_ < 0 || entries_ < 0 || exits_ < 0 || remainingTotal_ < 0) {
-            throw std::invalid_argument("ShiftReportData: so luong xe khong duoc am");
+            throw DomainError("ShiftReportData: số lượng xe không được âm");
         }
         int zoneSum = 0;
         for (int z : remainingByZone_) {
             if (z < 0) {
-                throw std::invalid_argument("ShiftReportData: ton bai theo phan khu khong duoc am");
+                throw DomainError("ShiftReportData: tồn bãi theo phân khu không được âm");
             }
             zoneSum += z;
         }
         if (carriedOver_ + entries_ - exits_ != remainingTotal_ || remainingTotal_ != zoneSum) {
-            throw std::logic_error("ShiftReportData: vi pham bat bien can bang luu luong xe");
+            throw DomainError("ShiftReportData: vi phạm bất biến cân bằng lưu lượng xe");
         }
         if (gateRevenue_.vnd() > totalRevenue_.vnd() ||
             (gateRevenue_ + managementRevenue_) != totalRevenue_) {
-            throw std::logic_error("ShiftReportData: vi pham bat bien doanh thu (gateRevenue <= totalRevenue)");
+            throw DomainError("ShiftReportData: vi phạm bất biến doanh thu");
         }
         if (normalExits_ + lostTicketCardExits_ + lostMonthlyPassExits_ + plateTypoExits_ != exits_) {
-            throw std::logic_error("ShiftReportData: tong phan loai luot ra khong khop exits");
+            throw DomainError("ShiftReportData: tổng phân loại lượt ra không khớp exits");
         }
     }
 
@@ -151,6 +154,6 @@ private:
     int plateTypoExits_;
 };
 
-} 
+} // namespace parking
 
-#endif 
+#endif // PARKING_DOMAIN_VALUE_SHIFT_REPORT_DATA_H

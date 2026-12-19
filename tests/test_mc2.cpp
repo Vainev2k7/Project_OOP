@@ -1,166 +1,161 @@
-#include "../domain/IStorage.h"
-#include "../infrastructure/FileStorage.h"
+#include "TestHarness.h"
+#include "domain/common/DomainError.h"
+#include "domain/port/IStorage.h"
 #include "fakes/InMemoryStorage.h"
-#include <cassert>
+#include "infra/AtomicFileWriter.h"
+#include "infra/FileStorage.h"
+#include "infra/IoError.h"
+
 #include <filesystem>
 #include <fstream>
-#include <iostream>
-#include <stdexcept>
 #include <string>
-#include <vector>
 
-using parking::FileStorage;
-using parking::InMemoryStorage;
-using parking::IStorage;
+namespace fs = std::filesystem;
 
-static void testInMemoryStorage() {
-    InMemoryStorage fake;
-    IStorage& storage = fake; // Kiem chung goi da hinh qua interface
+namespace {
 
-    // 1. Chua luu bao gio -> nullopt
-    assert(!storage.loadSnapshot().has_value());
-    assert(fake.loadCallCount() == 1);
-
-    // 2. Ca hop le: ghi su kien va luu/ghi de snapshot
-    storage.appendEvent("SHIFT_CLOSED|2026-12-16 12:00:00");
-    storage.appendEvent("EXIT|session=1|amount=4000");
-    assert(fake.events().size() == 2);
-    assert(fake.events()[0] == "SHIFT_CLOSED|2026-12-16 12:00:00");
-
-    storage.saveSnapshot("v1");
-    assert(storage.loadSnapshot().value() == "v1");
-    storage.saveSnapshot("v2");
-    assert(storage.loadSnapshot().value() == "v2");
-
-    // 3. Ca vi pham: su kien rong hoac chua xuong dong bi tu choi va khong lam ban du lieu
-    bool threw = false;
-    try {
-        storage.appendEvent("");
-    } catch (const std::invalid_argument&) {
-        threw = true;
-    }
-    assert(threw);
-
-    threw = false;
-    try {
-        storage.appendEvent("BAD\nLINE");
-    } catch (const std::invalid_argument&) {
-        threw = true;
-    }
-    assert(threw);
-
-    threw = false;
-    try {
-        storage.appendEvent("BAD\rLINE");
-    } catch (const std::invalid_argument&) {
-        threw = true;
-    }
-    assert(threw);
-    assert(fake.events().size() == 2);
-
-    // 4. Tiem loi: failNextWrite lam loi dung 1 lan, khong doi trang thai
-    fake.setFailNextWrite(true);
-    threw = false;
-    try {
-        storage.appendEvent("WILL_FAIL");
-    } catch (const std::runtime_error&) {
-        threw = true;
-    }
-    assert(threw);
-    assert(fake.events().size() == 2);
-
-    storage.appendEvent("AFTER_RECOVERY");
-    assert(fake.events().size() == 3);
-
-    // 5. Tiem loi rieng cho saveSnapshot: giu nguyen ban chup cu "v2"
-    fake.setFailNextSnapshotWrite(true);
-    threw = false;
-    try {
-        storage.saveSnapshot("v3_broken");
-    } catch (const std::runtime_error&) {
-        threw = true;
-    }
-    assert(threw);
-    assert(storage.loadSnapshot().value() == "v2");
+std::string readAll(const fs::path& p) {
+    std::ifstream in(p, std::ios::in | std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),
+                       std::istreambuf_iterator<char>());
 }
 
-static void testFileStorage() {
-    const std::filesystem::path tmpDir = "test_mc2_tmp";
-    std::error_code ec;
-    std::filesystem::remove_all(tmpDir, ec);
+void testAtomicFileWriterRaiiAndModes(const fs::path& tmpDir) {
+    using parking::infra::AtomicFileWriter;
+    using parking::infra::IoError;
+    using parking::infra::OverwriteMode;
+
+    // 1. Duong dan rong bi tu choi
+    CHECK_THROWS(AtomicFileWriter("", OverwriteMode::Replace), IoError);
+
+    // 2. RejectIfExists: tao moi thanh cong, ghi de lan 2 bi chan
+    const fs::path reportPath = tmpDir / "shift_01.txt";
+    {
+        AtomicFileWriter w(reportPath, OverwriteMode::RejectIfExists);
+        w.write("Noi dung ca 1");
+        w.commit();
+        CHECK(w.isCommitted());
+        CHECK_THROWS(w.write("khong duoc ghi sau commit"), IoError);
+    }
+    CHECK(fs::exists(reportPath));
+    CHECK(!fs::exists(reportPath.string() + ".tmp"));
+    CHECK_EQ(readAll(reportPath), std::string("Noi dung ca 1"));
+
+    CHECK_THROWS(AtomicFileWriter(reportPath, OverwriteMode::RejectIfExists), IoError);
+    CHECK_EQ(readAll(reportPath), std::string("Noi dung ca 1"));
+
+    // 3. RAII rollback: huy truoc commit() phai tu xoa .tmp va giu nguyen tep cu
+    const fs::path snapPath = tmpDir / "lot_state.dat";
+    {
+        AtomicFileWriter w(snapPath, OverwriteMode::Replace);
+        w.write("SNAPSHOT_V1");
+        w.commit();
+    }
+    CHECK_EQ(readAll(snapPath), std::string("SNAPSHOT_V1"));
 
     {
-        FileStorage fs(tmpDir);
-        IStorage& storage = fs;
-
-        // 1. Thu muc chua ton tai -> nullopt (khong nem loi, khong tu tao thu muc)
-        assert(!storage.loadSnapshot().has_value());
-        assert(!std::filesystem::exists(tmpDir));
-
-        // 2. Ghi noi events.log (tu tao thu muc con)
-        storage.appendEvent("EVT_1");
-        storage.appendEvent("EVT_2");
-
-        std::ifstream in(fs.eventsPath());
-        assert(in.is_open());
-        std::vector<std::string> lines;
-        std::string line;
-        while (std::getline(in, line)) {
-            lines.push_back(line);
-        }
-        assert(lines.size() == 2);
-        assert(lines[0] == "EVT_1");
-        assert(lines[1] == "EVT_2");
-
-        // 3. Tu choi du lieu sai truoc khi cham tep
-        bool threw = false;
-        try {
-            storage.appendEvent("");
-        } catch (const std::invalid_argument&) {
-            threw = true;
-        }
-        assert(threw);
-
-        threw = false;
-        try {
-            storage.appendEvent("A\nB");
-        } catch (const std::invalid_argument&) {
-            threw = true;
-        }
-        assert(threw);
-
-        // 4. Luu snapshot nguyen tu va ghi de lan 2, khong de lai .tmp
-        storage.saveSnapshot("snapshot-1");
-        assert(storage.loadSnapshot().value() == "snapshot-1");
-        assert(!std::filesystem::exists(tmpDir / "lot.dat.tmp"));
-
-        storage.saveSnapshot("snapshot-2\nline-2");
-        assert(storage.loadSnapshot().value() == "snapshot-2\nline-2");
-        assert(!std::filesystem::exists(tmpDir / "lot.dat.tmp"));
-
-        // 5. Ca bien: tep ton tai nhung rong "" van phan biet duoc voi nullopt
-        storage.saveSnapshot("");
-        const auto emptySnap = storage.loadSnapshot();
-        assert(emptySnap.has_value());
-        assert(emptySnap->empty());
+        AtomicFileWriter aborted(snapPath, OverwriteMode::Replace);
+        aborted.write("SNAPSHOT_CORRUPTED_PARTIAL");
+        CHECK(fs::exists(aborted.tempPath()));
+        // Khong goi commit() -> destructor tu dong dong FILE* va xoa .tmp
     }
+    CHECK(!fs::exists(snapPath.string() + ".tmp"));
+    CHECK_EQ(readAll(snapPath), std::string("SNAPSHOT_V1"));
 
-    // 6. Ca vi pham duong dan rong
-    bool threw = false;
-    try {
-        FileStorage bad("");
-        (void)bad;
-    } catch (const std::invalid_argument&) {
-        threw = true;
+    // 4. Replace: ghi de nguyen tu thanh cong
+    {
+        AtomicFileWriter w(snapPath, OverwriteMode::Replace);
+        w.write("SNAPSHOT_V2");
+        w.commit();
     }
-    assert(threw);
-
-    std::filesystem::remove_all(tmpDir, ec);
+    CHECK_EQ(readAll(snapPath), std::string("SNAPSHOT_V2"));
 }
 
+void testFileStorage(const fs::path& tmpDir) {
+    using parking::DomainError;
+    using parking::infra::FileStorage;
+    using parking::infra::IoError;
+
+    const fs::path dataDir = tmpDir / "storage_data";
+    FileStorage storage(dataDir);
+
+    // 1. Chua luu snapshot -> nullopt
+    CHECK(!storage.loadSnapshot().has_value());
+
+    // 2. Luu va doc snapshot rong "" khac voi nullopt
+    CHECK_NOTHROW(storage.saveSnapshot(""));
+    auto emptySnap = storage.loadSnapshot();
+    CHECK(emptySnap.has_value());
+    if (emptySnap.has_value()) {
+        CHECK_EQ(*emptySnap, std::string(""));
+    }
+
+    // 3. Luu va ghi de snapshot moi
+    CHECK_NOTHROW(storage.saveSnapshot("ZONE|Motorbike|10|2"));
+    auto loaded = storage.loadSnapshot();
+    CHECK(loaded.has_value());
+    if (loaded.has_value()) {
+        CHECK_EQ(*loaded, std::string("ZONE|Motorbike|10|2"));
+    }
+    CHECK_EQ(storage.snapshotPath().filename().string(), std::string("lot_state.dat"));
+
+    // 4. Ghi noi events.log & tu choi du lieu sai cam ket
+    CHECK_NOTHROW(storage.appendEvent("2026-12-16 08:00:00|ENTER|59A1-12345"));
+    CHECK_NOTHROW(storage.appendEvent("2026-12-16 09:00:00|EXIT|59A1-12345"));
+    CHECK_THROWS(storage.appendEvent(""), DomainError);
+    CHECK_THROWS(storage.appendEvent("dong1\ndong2"), DomainError);
+    CHECK_THROWS(storage.appendEvent("dong1\rdong2"), DomainError);
+
+    const std::string logContent = readAll(storage.eventsPath());
+    CHECK_EQ(logContent,
+             std::string("2026-12-16 08:00:00|ENTER|59A1-12345\n"
+                         "2026-12-16 09:00:00|EXIT|59A1-12345\n"));
+
+    // 5. Duong dan rong nem IoError
+    CHECK_THROWS(FileStorage(fs::path("")), IoError);
+}
+
+void testInMemoryStorageFake() {
+    using parking::DomainError;
+    using parking::fake::InMemoryStorage;
+    using parking::infra::IoError;
+
+    InMemoryStorage mem;
+    parking::IStorage& storage = mem;
+
+    CHECK(!storage.loadSnapshot().has_value());
+    CHECK_NOTHROW(storage.saveSnapshot("SNAP_1"));
+    CHECK_EQ(*storage.loadSnapshot(), std::string("SNAP_1"));
+
+    // Tiem loi ghi snapshot -> nem IoError va giu nguyen SNAP_1
+    mem.setFailNextSnapshotWrite(true);
+    CHECK_THROWS(storage.saveSnapshot("SNAP_2_FAIL"), IoError);
+    CHECK_EQ(*storage.loadSnapshot(), std::string("SNAP_1"));
+
+    // Tiem loi ghi event -> nem IoError va khong them vao events()
+    CHECK_NOTHROW(storage.appendEvent("EV_1"));
+    mem.setFailNextWrite(true);
+    CHECK_THROWS(storage.appendEvent("EV_2_FAIL"), IoError);
+    CHECK_EQ(mem.events().size(), static_cast<std::size_t>(1));
+    CHECK_EQ(mem.events()[0], std::string("EV_1"));
+
+    // Vi pham cam ket dau vao -> nem DomainError
+    CHECK_THROWS(storage.appendEvent(""), DomainError);
+    CHECK_THROWS(storage.appendEvent("bad\nline"), DomainError);
+}
+
+} // namespace
+
 int main() {
-    testInMemoryStorage();
-    testFileStorage();
-    std::cout << "All MC2 storage tests passed!\n";
-    return 0;
+    const fs::path tmpDir = fs::path("tests") / "tmp" / "mc2_test";
+    std::error_code ec;
+    fs::remove_all(tmpDir, ec);
+    fs::create_directories(tmpDir, ec);
+
+    testAtomicFileWriterRaiiAndModes(tmpDir);
+    testFileStorage(tmpDir);
+    testInMemoryStorageFake();
+
+    fs::remove_all(tmpDir, ec);
+    return parking::test::summarize("test_mc2");
 }

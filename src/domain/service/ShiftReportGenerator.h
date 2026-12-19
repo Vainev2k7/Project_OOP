@@ -1,21 +1,22 @@
-#ifndef PARKING_DOMAIN_SHIFT_REPORT_GENERATOR_H
-#define PARKING_DOMAIN_SHIFT_REPORT_GENERATOR_H
+#ifndef PARKING_DOMAIN_SERVICE_SHIFT_REPORT_GENERATOR_H
+#define PARKING_DOMAIN_SERVICE_SHIFT_REPORT_GENERATOR_H
 
-#include "CashLedger.h"
-#include "IReportExporter.h"
-#include "SessionRegistry.h"
-#include "ShiftReportData.h"
+#include "domain/common/DomainError.h"
+#include "domain/entity/CashLedger.h"
+#include "domain/entity/SessionRegistry.h"
+#include "domain/port/IReportExporter.h"
+#include "domain/value/ShiftReportData.h"
 
 #include <array>
-#include <stdexcept>
+#include <cstddef>
 
 namespace parking {
 
-// Cam ket (D3 Muc 2.3 & Quyet dinh D1 Muc 7.4):
-// - Doc truc tiep tu SessionRegistry va CashLedger qua const& (nguon su that duy nhat)
-// - Cac ca [shiftStart, shiftEnd) noi tiep nhau, khong chong lan, khong bo sot
-// - Xem giua ca (Preview) la thao tac chi doc, khong doi trang thai
-// - Loi xuat bao cao khong lam doi so sach hay moc ca
+// CAM KẾT:
+// - Đọc trực tiếp từ SessionRegistry và CashLedger qua const& (nguồn sự thật duy nhất, không sở hữu).
+// - Các ca [shiftStart, shiftEnd) nối tiếp nhau, không chồng lấn, không bỏ sót.
+// - Xem giữa ca (Preview) là thao tác chỉ đọc, không đổi trạng thái hay mốc ca.
+// - Lỗi xuất báo cáo không làm đổi sổ sách hay mốc ca.
 class ShiftReportGenerator {
 public:
     ShiftReportGenerator(const SessionRegistry& sessions,
@@ -25,11 +26,11 @@ public:
           ledger_(ledger),
           currentShiftStart_(initialShiftStart) {}
 
-    // Tong hop so lieu bao cao tren nua khoang [currentShiftStart_, at)
+    // Tổng hợp số liệu báo cáo trên nửa khoảng [currentShiftStart_, at)
     ShiftReportData build(ReportMode mode, const DateTime& at) const {
         if (at < currentShiftStart_) {
-            throw std::invalid_argument(
-                "ShiftReportGenerator::build: thoi diem bao cao nho hon moc dau ca");
+            throw DomainError(
+                "ShiftReportGenerator::build: thời điểm báo cáo nhỏ hơn mốc đầu ca");
         }
 
         const DateTime& start = currentShiftStart_;
@@ -51,37 +52,37 @@ public:
             const DateTime& inTime = s.entryTime();
             const bool isOpen = s.isOpen();
 
-            // 1. Ton dau ca: vao truoc 'start' va tai moc 'start' van con trong bai
+            // 1. Tồn đầu ca: vào trước 'start' và tại mốc 'start' vẫn còn trong bãi
             const bool presentAtStart = isOpen || (s.exitTime() >= start);
             if (inTime < start && presentAtStart) {
                 ++carriedOver;
             }
 
-            // 2. Luot vao trong ca: entryTime thuoc [start, end)
+            // 2. Lượt vào trong ca: entryTime thuộc [start, end)
             if (inTime >= start && inTime < end) {
                 ++entries;
             }
 
-            // 3. Luot ra trong ca: da dong va exitTime thuoc [start, end)
+            // 3. Lượt ra trong ca: đã đóng và exitTime thuộc [start, end)
             if (!isOpen && s.exitTime() >= start && s.exitTime() < end) {
                 ++exits;
                 switch (s.exitReason()) {
-                    case ExitReason::Normal:
-                        ++normalExits;
-                        break;
-                    case ExitReason::LostTicketCard:
-                        ++lostTicketCardExits;
-                        break;
-                    case ExitReason::LostMonthlyPassInLot:
-                        ++lostMonthlyPassExits;
-                        break;
-                    case ExitReason::PlateTypo:
-                        ++plateTypoExits;
-                        break;
+                case ExitReason::Normal:
+                    ++normalExits;
+                    break;
+                case ExitReason::LostTicketCard:
+                    ++lostTicketCardExits;
+                    break;
+                case ExitReason::LostMonthlyPassInLot:
+                    ++lostMonthlyPassExits;
+                    break;
+                case ExitReason::PlateTypo:
+                    ++plateTypoExits;
+                    break;
                 }
             }
 
-            // 4. Ton cuoi ca: vao truoc 'end' va tai moc 'end' van con trong bai
+            // 4. Tồn cuối ca: vào trước 'end' và tại mốc 'end' vẫn còn trong bãi
             const bool presentAtEnd = isOpen || (s.exitTime() >= end);
             if (inTime < end && presentAtEnd) {
                 ++remainingTotal;
@@ -89,7 +90,7 @@ public:
             }
         }
 
-        // 5. Tong hop doanh thu tu CashLedger trong [start, end)
+        // 5. Tổng hợp doanh thu từ CashLedger trong [start, end)
         Money gateRevenue{0};
         Money managementRevenue{0};
         Money totalRevenue{0};
@@ -103,7 +104,6 @@ public:
             }
         }
 
-        // ShiftReportGenerator la friend cua ShiftReportData nen duoc phep goi constructor private
         return ShiftReportData(
             start,
             end,
@@ -119,35 +119,32 @@ public:
             normalExits,
             lostTicketCardExits,
             lostMonthlyPassExits,
-            plateTypoExits
-        );
+            plateTypoExits);
     }
 
-    // Uy thac xuat bao cao qua interface IReportExporter (khong doi moc ca)
+    // Ủy thác xuất báo cáo qua interface IReportExporter (không đổi mốc ca)
     void exportTo(const ShiftReportData& data, IReportExporter& exporter) const {
         exporter.exportReport(data);
     }
 
-    // Chot ca: chuyen moc dau ca moi = moc ket thuc ca vua chot
-    // Chi duoc ParkingLot goi sau khi xuat tep va appendEvent thanh cong
+    // Chốt ca: chuyển mốc đầu ca mới = mốc kết thúc ca vừa chốt
+    // Chỉ được ParkingLot gọi sau khi xuất tệp và appendEvent thành công
     void closeShift(const DateTime& at) {
         if (at < currentShiftStart_) {
-            throw std::invalid_argument(
-                "ShiftReportGenerator::closeShift: moc chot ca nho hon moc dau ca");
+            throw DomainError(
+                "ShiftReportGenerator::closeShift: mốc chốt ca nhỏ hơn mốc đầu ca");
         }
         currentShiftStart_ = at;
     }
 
-    const DateTime& currentShiftStart() const {
-        return currentShiftStart_;
-    }
+    const DateTime& currentShiftStart() const { return currentShiftStart_; }
 
 private:
-    const SessionRegistry& sessions_; // Chi doc, khong so huu
-    const CashLedger& ledger_;        // Chi doc, khong so huu
-    DateTime currentShiftStart_;      // Moc bat dau ca hien tai
+    const SessionRegistry& sessions_; // Chỉ đọc, không sở hữu
+    const CashLedger& ledger_;        // Chỉ đọc, không sở hữu
+    DateTime currentShiftStart_;      // Mốc bắt đầu ca hiện tại
 };
 
-} 
+} // namespace parking
 
-#endif 
+#endif // PARKING_DOMAIN_SERVICE_SHIFT_REPORT_GENERATOR_H

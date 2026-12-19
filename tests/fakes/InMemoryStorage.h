@@ -1,35 +1,36 @@
 #ifndef PARKING_TESTS_FAKES_IN_MEMORY_STORAGE_H
 #define PARKING_TESTS_FAKES_IN_MEMORY_STORAGE_H
 
-#include "../../domain/IStorage.h"
+#include "domain/common/DomainError.h"
+#include "domain/port/IStorage.h"
+#include "infra/IoError.h"
 
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
-namespace parking {
+namespace parking::fake {
 
-// Ban fake luu tru tren RAM dung cho unit test (D4/D5).
-// Giu dung hop dong kiem tra dau vao nhu FileStorage va cho phep tiem loi ghi gia lap
-// de kiem chung thao tac loi khong lam hong trang thai bo nho hay moc ca.
-class InMemoryStorage : public IStorage {
+// CAM KẾT:
+// - Bản fake lưu trữ trên RAM dùng cho unit test (D4/D5).
+// - Giữ đúng hợp đồng kiểm tra đầu vào như FileStorage và hỗ trợ tiêm lỗi I/O giả lập.
+class InMemoryStorage final : public parking::IStorage {
 public:
     void appendEvent(const std::string& eventRecord) override {
         ++appendCalls_;
         if (eventRecord.empty()) {
-            throw std::invalid_argument(
-                "InMemoryStorage::appendEvent: ban ghi su kien khong duoc rong");
+            throw parking::DomainError(
+                "InMemoryStorage::appendEvent: bản ghi sự kiện không được rỗng");
         }
         if (eventRecord.find('\n') != std::string::npos ||
             eventRecord.find('\r') != std::string::npos) {
-            throw std::invalid_argument(
-                "InMemoryStorage::appendEvent: ban ghi su kien khong duoc chua '\\n' hoac '\\r'");
+            throw parking::DomainError(
+                "InMemoryStorage::appendEvent: bản ghi sự kiện không được chứa xuống dòng");
         }
         if (failNextWrite_) {
             failNextWrite_ = false;
-            throw std::runtime_error(
-                "InMemoryStorage::appendEvent: loi ghi dia gia lap");
+            throw parking::infra::IoError(
+                "InMemoryStorage::appendEvent: lỗi ghi đĩa giả lập");
         }
         events_.push_back(eventRecord);
     }
@@ -38,13 +39,13 @@ public:
         ++saveCalls_;
         if (failNextWrite_) {
             failNextWrite_ = false;
-            throw std::runtime_error(
-                "InMemoryStorage::saveSnapshot: loi ghi dia gia lap");
+            throw parking::infra::IoError(
+                "InMemoryStorage::saveSnapshot: lỗi ghi đĩa giả lập");
         }
         if (failNextSnapshotWrite_) {
             failNextSnapshotWrite_ = false;
-            throw std::runtime_error(
-                "InMemoryStorage::saveSnapshot: loi ghi ban chup gia lap");
+            throw parking::infra::IoError(
+                "InMemoryStorage::saveSnapshot: lỗi ghi bản chụp giả lập");
         }
         snapshot_ = snapshotData;
     }
@@ -54,14 +55,8 @@ public:
         return snapshot_;
     }
 
-    // --- Dieu khien tiem loi trong test ---
-    void setFailNextWrite(bool enable = true) {
-        failNextWrite_ = enable;
-    }
-
-    void setFailNextSnapshotWrite(bool enable = true) {
-        failNextSnapshotWrite_ = enable;
-    }
+    void setFailNextWrite(bool enable = true) { failNextWrite_ = enable; }
+    void setFailNextSnapshotWrite(bool enable = true) { failNextSnapshotWrite_ = enable; }
 
     void clear() {
         events_.clear();
@@ -73,7 +68,6 @@ public:
         loadCalls_ = 0;
     }
 
-    // --- Ham quan sat de assert trong test ---
     const std::vector<std::string>& events() const { return events_; }
     const std::optional<std::string>& snapshot() const { return snapshot_; }
     int appendCallCount() const { return appendCalls_; }
@@ -87,9 +81,9 @@ private:
     bool failNextSnapshotWrite_ = false;
     int appendCalls_ = 0;
     int saveCalls_ = 0;
-    // mutable chi dung de dem so lan doc trong test fake, khong doi trang thai nghiep vu
     mutable int loadCalls_ = 0;
 };
 
-} 
-#endif 
+} // namespace parking::fake
+
+#endif // PARKING_TESTS_FAKES_IN_MEMORY_STORAGE_H

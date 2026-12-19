@@ -1,0 +1,21 @@
+# Build artifacts
+build/
+build-debug/
+*.exe
+*.o
+*.obj
+*.out
+*.a
+*.lib
+
+# IDE & Editor
+.vscode/
+.idea/
+*.user
+
+# Runtime data & local stubs
+data/*.log
+data/*.dat
+tests/tmp/
+tests/stubs/
+main_test_local.cpp
