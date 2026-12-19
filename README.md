@@ -2,7 +2,7 @@
 
 ## School Parking Lot — Đồ án OOPR230279
 
-Hệ thống quản lý bãi đỗ xe trường học viết bằng **C++17** theo kiến trúc **3 tầng** (`domain`, `infra`, `ui`), kèm phần dịch có giới hạn sang **C# (.NET 8)**. Dự án đáp ứng đầy đủ 3 yêu cầu bắt buộc chung (**MC1–MC3**), 4 yêu cầu tự lựa chọn (**YC1–YC4**), 4 quyết định thiết kế cạnh tranh (**A–D**), kiểm thử tự động với fake viết tay và bằng chứng an toàn vòng đời (Sanitizer, Lifetime Log).
+Hệ thống quản lý bãi đỗ xe trường học viết bằng **C++17** theo kiến trúc **3 tầng** (`domain`, `infrastructure`, `presentation`), kèm phần dịch có giới hạn sang **C# (.NET 8)**. Dự án đáp ứng đầy đủ 3 yêu cầu bắt buộc chung (**MC1–MC3**), 4 yêu cầu tự lựa chọn (**YC1–YC4**), 4 quyết định thiết kế cạnh tranh (**A–D**), kiểm thử tự động với fake viết tay và bằng chứng an toàn vòng đời (Sanitizer, Lifetime Log).
 
 ---
 
@@ -41,6 +41,7 @@ Mỗi thành viên sở hữu ít nhất 1 yêu cầu tự chọn, 1 quyết đ�
 ```text
 parking-lot/
 ├─ CMakeLists.txt
+├─ build.ps1                # Build + test bằng g++ (không cần CMake): .\build.ps1 [-Asan] [-Run]
 ├─ src/
 │  ├─ domain/               # Thư viện tĩnh domain_core (thuần nghiệp vụ, không I/O)
 │  │  ├─ common/            # Types.h, DomainError.h, LifetimeTrace.h
@@ -50,14 +51,14 @@ parking-lot/
 │  │  ├─ service/           # OvernightScanner, ZoneOccupancyMonitor, ShiftReportGenerator
 │  │  ├─ port/              # IClock, IStorage, INotifier, IReportExporter
 │  │  └─ ParkingLot.h/.cpp
-│  ├─ infra/                # Thư viện tĩnh infra_real (cài đặt thật cho port, RAII tệp)
-│  ├─ ui/                   # Presentation: ConsoleUI.h/.cpp
+│  ├─ infrastructure/       # Thư viện tĩnh infra_real (cài đặt thật cho port, RAII tệp)
+│  ├─ presentation/         # Presentation: ConsoleUI.h/.cpp
 │  └─ main.cpp              # Điểm DUY NHẤT tạo hạ tầng thật và tiêm vào Domain
 ├─ tests/
 │  ├─ fakes/                # FakeClock, InMemoryStorage, RecordingNotifier, FailingNotifier, MemoryReportExporter, FailingReportExporter
 │  ├─ TestHarness.h/.cpp
 │  └─ test_<tên>_<chủ đề>.cpp
-├─ translation/csharp/      # Parking.Translation (.NET 8) + Parking.Translation.Tests (xUnit)
+├─ port_csharp/           # Parking.Translation (.NET 8) + Parking.Translation.Tests (xUnit)
 └─ docs/                    # D3, lifetime log, debug_<tên>.md, meetings/, contribution_log.md, D6, D7
 ```
 
@@ -65,9 +66,9 @@ parking-lot/
 
 | Target CMake | Tầng | Được phép `#include` | Quy tắc cấm bắt buộc |
 | :--- | :--- | :--- | :--- |
-| **`domain_core`** (static) | Domain Core (`src/domain/`) | Thư viện chuẩn thuần (`<string>`, `<vector>`, `<map>`, `<array>`, `<optional>`, `<memory>`, `<cstdint>`, `<stdexcept>`, `<algorithm>`...) và header nội bộ `domain/` | Cấm `<iostream>`, `<fstream>`, `<sstream>`, `<cstdio>`, `<ctime>`, `<chrono>`, `<filesystem>`, `<random>`, mọi tệp trong `infra/`, `ui/`, `tests/`. Không liên kết `infra_real`. |
-| **`infra_real`** (static) | Infrastructure (`src/infra/`) | Header `domain/` (để cài đặt port) + thư viện chuẩn I/O | Cấm `ui/`; không tự kiểm tra quy tắc nghiệp vụ, không tự lọc bản ghi sai khi nạp, không chứa class Fake. |
-| **`parking_app`** | Presentation (`src/ui/` + `main.cpp`) | Header `domain/` (`ParkingLot.h`, value objects), `<iostream>` | `ConsoleUI` không tự tính tiền, không kiểm tra đầy chỗ/đóng cổng/tạm giữ; `main.cpp` chỉ nối tầng và gọi `ui.run()`. |
+| **`domain_core`** (static) | Domain Core (`src/domain/`) | Thư viện chuẩn thuần (`<string>`, `<vector>`, `<map>`, `<array>`, `<optional>`, `<memory>`, `<cstdint>`, `<stdexcept>`, `<algorithm>`...) và header nội bộ `domain/` | Cấm `<iostream>`, `<fstream>`, `<sstream>`, `<cstdio>`, `<ctime>`, `<chrono>`, `<filesystem>`, `<random>`, mọi tệp trong `infrastructure/`, `presentation/`, `tests/`. Không liên kết `infra_real`. |
+| **`infra_real`** (static) | Infrastructure (`src/infrastructure/`) | Header `domain/` (để cài đặt port) + thư viện chuẩn I/O | Cấm `presentation/`; không tự kiểm tra quy tắc nghiệp vụ, không tự lọc bản ghi sai khi nạp, không chứa class Fake. |
+| **`parking_app`** | Presentation (`src/presentation/` + `main.cpp`) | Header `domain/` (`ParkingLot.h`, value objects), `<iostream>` | `ConsoleUI` không tự tính tiền, không kiểm tra đầy chỗ/đóng cổng/tạm giữ; `main.cpp` chỉ nối tầng và gọi `ui.run()`. |
 | **`parking_tests`** | Kiểm thử (`tests/`) | `domain_core` + `tests/fakes/` (chỉ test #8 và #13 liên kết thêm `infra_real` cho tệp thật & RAII) | Không dùng đồng hồ thật; mọi fake trong `tests/fakes/` đều phải được ít nhất 1 ca test dùng thật. |
 
 ---
@@ -100,7 +101,7 @@ parking-lot/
 
 ## 4. Phần dịch có giới hạn sang C# (.NET 8)
 
-Đặt tại `translation/csharp/` (`Parking.Translation` và `Parking.Translation.Tests` với xUnit, bật `<Nullable>enable</Nullable>`), dịch **4 thành phần cốt lõi** giữ nguyên hợp đồng/bất biến:
+Đặt tại `port_csharp/` (`Parking.Translation` và `Parking.Translation.Tests` với xUnit, bật `<Nullable>enable</Nullable>`), dịch **4 thành phần cốt lõi** giữ nguyên hợp đồng/bất biến:
 1. `Money` (`readonly struct`, `IEquatable<Money>`, `IComparable<Money>`, cộng có `checked`) — Quý.
 2. `FeeSchedule` (`sealed class`, `IEquatable<FeeSchedule>`, chặn `with`) — Quý.
 3. `Zone` (`sealed class`, `private set`, so sánh theo định danh thực thể) — Pho.
@@ -151,7 +152,7 @@ cmake --build build-debug
 ### 6.3. Biên dịch nhanh một tệp kiểm thử đơn lẻ (Windows — MinGW / PowerShell)
 ```powershell
 # Ví dụ chạy kiểm thử lưu trữ / RAII (MC2)
-g++ -std=c++17 -Wall -Wextra -Wpedantic -Isrc tests/test_phong_storage.cpp src/infra/AtomicFileWriter.cpp src/infra/FileStorage.cpp -o test_mc2.exe
+g++ -std=c++17 -Wall -Wextra -Wpedantic -Isrc tests/test_phong_storage.cpp src/infrastructure/AtomicFileWriter.cpp src/infrastructure/FileStorage.cpp -o test_mc2.exe
 .\test_mc2.exe
 ```
 
@@ -163,7 +164,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic -Isrc tests/test_phong_storage.cpp src/i
 
 ### 6.5. Chạy kiểm thử phần dịch C# (.NET 8)
 ```powershell
-dotnet test translation/csharp/Parking.Translation.Tests
+dotnet test port_csharp/Parking.Translation.Tests
 ```
 
 ---
