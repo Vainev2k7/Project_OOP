@@ -9,6 +9,6 @@ enum class ReportFormat {
     CsvFile
 };
 
-} // namespace parking::infra
+}  // namespace parking::infra
 
-#endif // PARKING_INFRA_REPORT_FORMAT_H
+#endif  // PARKING_INFRA_REPORT_FORMAT_H

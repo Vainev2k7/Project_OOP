@@ -8,11 +8,12 @@
 
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 
-namespace fs = std::filesystem;
-
 namespace {
+
+namespace fs = std::filesystem;
 
 std::string readAll(const fs::path& p) {
     std::ifstream in(p, std::ios::in | std::ios::binary);
@@ -111,7 +112,16 @@ void testFileStorage(const fs::path& tmpDir) {
              std::string("2026-12-16 08:00:00|ENTER|59A1-12345\n"
                          "2026-12-16 09:00:00|EXIT|59A1-12345\n"));
 
-    // 5. Duong dan rong nem IoError
+    // 5. Constructor 2 tham so (snapshotPath, eventsPath) dung nhu main.cpp
+    const fs::path explicitSnap = tmpDir / "explicit" / "lot_state.dat";
+    const fs::path explicitEvents = tmpDir / "explicit" / "events.log";
+    FileStorage explicitStorage(explicitSnap, explicitEvents);
+    CHECK_EQ(explicitStorage.snapshotPath(), explicitSnap);
+    CHECK_EQ(explicitStorage.eventsPath(), explicitEvents);
+    CHECK_NOTHROW(explicitStorage.saveSnapshot("SNAP_EXPLICIT"));
+    CHECK_EQ(*explicitStorage.loadSnapshot(), std::string("SNAP_EXPLICIT"));
+
+    // 6. Duong dan rong nem IoError
     CHECK_THROWS(FileStorage(fs::path("")), IoError);
 }
 
@@ -144,9 +154,9 @@ void testInMemoryStorageFake() {
     CHECK_THROWS(storage.appendEvent("bad\nline"), DomainError);
 }
 
-} // namespace
+}  // namespace
 
-int test_mc2() {
+TEST_CASE(mc2_atomic_file_writer_va_file_storage) {
     const fs::path tmpDir = fs::path("tests") / "tmp" / "mc2_test";
     std::error_code ec;
     fs::remove_all(tmpDir, ec);
@@ -154,8 +164,16 @@ int test_mc2() {
 
     testAtomicFileWriterRaiiAndModes(tmpDir);
     testFileStorage(tmpDir);
-    testInMemoryStorageFake();
 
     fs::remove_all(tmpDir, ec);
+}
+
+TEST_CASE(mc2_in_memory_storage_fake) {
+    testInMemoryStorageFake();
+}
+
+int test_mc2() {
+    RUN_TEST(mc2_atomic_file_writer_va_file_storage);
+    RUN_TEST(mc2_in_memory_storage_fake);
     return 0;
 }

@@ -16,9 +16,9 @@
 #include <sstream>
 #include <string>
 
-namespace fs = std::filesystem;
-
 namespace {
+
+namespace fs = std::filesystem;
 
 using parking::CashCategory;
 using parking::CashEntry;
@@ -78,19 +78,22 @@ void testShiftReportAndExporters(const fs::path& tmpDir) {
 
     // Xe 1: vao truoc ca 1 (05:30), ra trong ca 1 (09:00) -> ton dau ca + ra binh thuong
     {
-        auto s = std::make_unique<ParkingSession>(1, ZoneType::Bicycle, DateTime(2026, 12, 16, 5, 30, 0));
+        auto s = std::make_unique<ParkingSession>(1, ZoneType::Bicycle,
+                                                  DateTime(2026, 12, 16, 5, 30, 0));
         s->close(DateTime(2026, 12, 16, 9, 0, 0), ExitReason::Normal);
         sessions.addSession(std::move(s));
     }
     // Xe 2: vao trong ca 1 (08:00), ra dung moc 12:00:00 -> thuoc ca 2, cuoi ca 1 van ton bai
     {
-        auto s = std::make_unique<ParkingSession>(2, ZoneType::Motorbike, DateTime(2026, 12, 16, 8, 0, 0));
+        auto s = std::make_unique<ParkingSession>(2, ZoneType::Motorbike,
+                                                  DateTime(2026, 12, 16, 8, 0, 0));
         s->close(shift1End, ExitReason::LostTicketCard);
         sessions.addSession(std::move(s));
     }
     // Xe 3: vao trong ca 1 (10:00), chua ra -> ton cuoi ca 1 & ca 2
     {
-        auto s = std::make_unique<ParkingSession>(3, ZoneType::Car, DateTime(2026, 12, 16, 10, 0, 0));
+        auto s = std::make_unique<ParkingSession>(3, ZoneType::Car,
+                                                  DateTime(2026, 12, 16, 10, 0, 0));
         sessions.addSession(std::move(s));
     }
 
@@ -127,7 +130,7 @@ void testShiftReportAndExporters(const fs::path& tmpDir) {
     parking::fake::FailingReportExporter failExporter;
     CHECK_THROWS(gen.exportTo(preview, failExporter), parking::infra::IoError);
     CHECK_EQ(failExporter.attemptCount(), 1);
-    CHECK_EQ(gen.currentShiftStart(), shift1Start); // Loi xuat khong lam doi moc ca
+    CHECK_EQ(gen.currentShiftStart(), shift1Start);  // Loi xuat khong lam doi moc ca
 
     // Xuat Console, .txt, .csv va chan ghi de
     std::ostringstream oss;
@@ -151,26 +154,34 @@ void testShiftReportAndExporters(const fs::path& tmpDir) {
     CHECK_THROWS(gen.build(ReportMode::Preview, shift1Start), DomainError);
 
     ShiftReportData shift2 = gen.build(ReportMode::CloseShift, shift2End);
-    CHECK_EQ(shift2.carriedOver(), 2); // Khop remainingTotal ca 1
+    CHECK_EQ(shift2.carriedOver(), 2);  // Khop remainingTotal ca 1
     CHECK_EQ(shift2.entries(), 0);
-    CHECK_EQ(shift2.exits(), 1);       // Xe 2 ra dung 12:00:00 tinh cho ca 2
+    CHECK_EQ(shift2.exits(), 1);  // Xe 2 ra dung 12:00:00 tinh cho ca 2
     CHECK_EQ(shift2.remainingTotal(), 1);
     CHECK_EQ(shift2.lostTicketCardExits(), 1);
     CHECK_EQ(shift2.gateRevenue().vnd(), 50000LL);
     CHECK_EQ(shift2.totalRevenue().vnd(), 50000LL);
 }
 
-} // namespace
+}  // namespace
 
-int test_yc3() {
+TEST_CASE(yc3_cash_entry_va_ledger) {
+    testCashEntryAndLedger();
+}
+
+TEST_CASE(yc3_shift_report_va_exporters) {
     const fs::path tmpDir = fs::path("tests") / "tmp" / "yc3_test";
     std::error_code ec;
     fs::remove_all(tmpDir, ec);
     fs::create_directories(tmpDir, ec);
 
-    testCashEntryAndLedger();
     testShiftReportAndExporters(tmpDir);
 
     fs::remove_all(tmpDir, ec);
+}
+
+int test_yc3() {
+    RUN_TEST(yc3_cash_entry_va_ledger);
+    RUN_TEST(yc3_shift_report_va_exporters);
     return 0;
 }

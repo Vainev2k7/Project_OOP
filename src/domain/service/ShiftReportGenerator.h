@@ -137,6 +137,11 @@ public:
         currentShiftStart_ = at;
     }
 
+    // Khôi phục mốc đầu ca khi nạp bản chụp từ lưu trữ (chỉ ParkingLot gọi khi loadFromStorage)
+    void restoreShiftStart(const DateTime& start) {
+        currentShiftStart_ = start;
+    }
+
     const DateTime& currentShiftStart() const { return currentShiftStart_; }
 
 private:

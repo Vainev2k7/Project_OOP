@@ -77,7 +77,7 @@ inline std::string formatShiftReportCsv(const parking::ShiftReportData& d) {
     return oss.str();
 }
 
-} // namespace detail
+}  // namespace detail
 
 // CAM KẾT:
 // - Xuất báo cáo ra luồng std::ostream (màn hình); ném IoError nếu luồng gặp lỗi.
@@ -130,6 +130,6 @@ private:
     std::filesystem::path targetPath_;
 };
 
-} // namespace parking::infra
+}  // namespace parking::infra
 
-#endif // PARKING_INFRA_REPORT_EXPORTERS_H
+#endif  // PARKING_INFRA_REPORT_EXPORTERS_H

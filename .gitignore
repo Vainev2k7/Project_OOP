@@ -1,20 +1,29 @@
+# Build directories & compiled binaries (C++)
 build/
-build-*/
+build-debug/
+cmake-build-*/
 *.exe
+*.out
 *.o
 *.obj
-.vs/
-.vscode/
-tests/tmp/
-data/*
-!data/.gitkeep
-
-# Bổ sung từ nhánh Phong
-build-debug/
-*.out
 *.a
 *.lib
+*.pdb
+
+# Build directories (.NET / C#)
+port_csharp/**/bin/
+port_csharp/**/obj/
+port_csharp/TestResults/
+
+# Runtime data & test temporary outputs
+data/*.dat
+data/*.log
+data/*.tmp
+tests/tmp/
+
+# IDE / OS metadata
+.vscode/
+.vs/
 .idea/
-*.user
-tests/stubs/
-main_test_local.cpp
+.DS_Store
+Thumbs.db

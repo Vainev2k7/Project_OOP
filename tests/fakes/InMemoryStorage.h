@@ -14,8 +14,11 @@ namespace parking::fake {
 // CAM KẾT:
 // - Bản fake lưu trữ trên RAM dùng cho unit test (D4/D5).
 // - Giữ đúng hợp đồng kiểm tra đầu vào như FileStorage và hỗ trợ tiêm lỗi I/O giả lập.
+// - Tương thích cả failNextWrite (public, dùng bởi test_smoke) và setFailNextWrite/setFailNextSnapshotWrite.
 class InMemoryStorage final : public parking::IStorage {
 public:
+    bool failNextWrite = false;
+
     void appendEvent(const std::string& eventRecord) override {
         ++appendCalls_;
         if (eventRecord.empty()) {
@@ -27,8 +30,8 @@ public:
             throw parking::DomainError(
                 "InMemoryStorage::appendEvent: bản ghi sự kiện không được chứa xuống dòng");
         }
-        if (failNextWrite_) {
-            failNextWrite_ = false;
+        if (failNextWrite) {
+            failNextWrite = false;
             throw parking::infra::IoError(
                 "InMemoryStorage::appendEvent: lỗi ghi đĩa giả lập");
         }
@@ -37,8 +40,8 @@ public:
 
     void saveSnapshot(const std::string& snapshotData) override {
         ++saveCalls_;
-        if (failNextWrite_) {
-            failNextWrite_ = false;
+        if (failNextWrite) {
+            failNextWrite = false;
             throw parking::infra::IoError(
                 "InMemoryStorage::saveSnapshot: lỗi ghi đĩa giả lập");
         }
@@ -55,13 +58,13 @@ public:
         return snapshot_;
     }
 
-    void setFailNextWrite(bool enable = true) { failNextWrite_ = enable; }
+    void setFailNextWrite(bool enable = true) { failNextWrite = enable; }
     void setFailNextSnapshotWrite(bool enable = true) { failNextSnapshotWrite_ = enable; }
 
     void clear() {
         events_.clear();
         snapshot_.reset();
-        failNextWrite_ = false;
+        failNextWrite = false;
         failNextSnapshotWrite_ = false;
         appendCalls_ = 0;
         saveCalls_ = 0;
@@ -77,7 +80,6 @@ public:
 private:
     std::vector<std::string> events_;
     std::optional<std::string> snapshot_;
-    bool failNextWrite_ = false;
     bool failNextSnapshotWrite_ = false;
     int appendCalls_ = 0;
     int saveCalls_ = 0;

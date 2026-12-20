@@ -1,21 +1,33 @@
-#ifndef PARKING_DOMAIN_SESSION_REGISTRY_H
-#define PARKING_DOMAIN_SESSION_REGISTRY_H
+#ifndef PARKING_DOMAIN_ENTITY_SESSION_REGISTRY_H
+#define PARKING_DOMAIN_ENTITY_SESSION_REGISTRY_H
 
-#include "domain/value/DateTime.h"
+#include "domain/common/DomainError.h"
 #include "domain/common/Types.h"
+#include "domain/value/DateTime.h"
 
 #include <memory>
 #include <optional>
-#include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace parking {
 
-// Stub toi gian cua ParkingSession & SessionRegistry de YC3 bien dich & chay test doc lap
+// TẠM THỜI (placeholder) để khung domain_core biên dịch độc lập không phụ thuộc tests/.
+// Huy thay bằng ParkingSession & SessionRegistry đầy đủ khi merge nhánh cá nhân.
+// CAM KẾT: Entity không cho copy (= delete); thời điểm đóng lượt >= thời điểm vào.
 class ParkingSession {
 public:
     ParkingSession(SessionId id, ZoneType actualZone, const DateTime& entryTime)
-        : id_(id), actualZone_(actualZone), entryTime_(entryTime) {}
+        : id_(id), actualZone_(actualZone), entryTime_(entryTime) {
+        if (id_ <= 0) {
+            throw DomainError("ParkingSession: SessionId phải lớn hơn 0");
+        }
+    }
+
+    ParkingSession(const ParkingSession&) = delete;
+    ParkingSession& operator=(const ParkingSession&) = delete;
+    ParkingSession(ParkingSession&&) = default;
+    ParkingSession& operator=(ParkingSession&&) = default;
 
     SessionId id() const { return id_; }
     ZoneType actualZone() const { return actualZone_; }
@@ -24,21 +36,21 @@ public:
 
     const DateTime& exitTime() const {
         if (!exitTime_.has_value()) {
-            throw std::logic_error("ParkingSession: luot chua dong");
+            throw DomainError("ParkingSession: lượt gửi chưa đóng");
         }
         return *exitTime_;
     }
 
     ExitReason exitReason() const {
         if (!exitReason_.has_value()) {
-            throw std::logic_error("ParkingSession: luot chua dong");
+            throw DomainError("ParkingSession: lượt gửi chưa đóng");
         }
-        return *exitReason_; // Tương đương với exitReason_.value();
+        return *exitReason_;
     }
 
     void close(const DateTime& at, ExitReason reason) {
         if (!isOpen() || at < entryTime_) {
-            throw std::invalid_argument("ParkingSession::close: khong hop le");
+            throw DomainError("ParkingSession::close: thời điểm đóng lượt không hợp lệ");
         }
         exitTime_ = at;
         exitReason_ = reason;
@@ -52,9 +64,19 @@ private:
     std::optional<ExitReason> exitReason_;
 };
 
+// CAM KẾT: Sở hữu duy nhất mọi ParkingSession bằng std::unique_ptr; không cho copy (= delete).
 class SessionRegistry {
 public:
+    SessionRegistry() = default;
+    SessionRegistry(const SessionRegistry&) = delete;
+    SessionRegistry& operator=(const SessionRegistry&) = delete;
+    SessionRegistry(SessionRegistry&&) = default;
+    SessionRegistry& operator=(SessionRegistry&&) = default;
+
     ParkingSession& addSession(std::unique_ptr<ParkingSession> session) {
+        if (!session) {
+            throw DomainError("SessionRegistry::addSession: session không được null");
+        }
         sessions_.push_back(std::move(session));
         return *sessions_.back();
     }
@@ -67,6 +89,6 @@ private:
     std::vector<std::unique_ptr<ParkingSession>> sessions_;
 };
 
-} 
+}  // namespace parking
 
-#endif 
+#endif  // PARKING_DOMAIN_ENTITY_SESSION_REGISTRY_H

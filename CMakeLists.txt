@@ -9,9 +9,13 @@ if(MSVC)
   add_compile_options(/W4 /utf-8)
 else()
   add_compile_options(-Wall -Wextra -Wpedantic)
+  if(NOT WIN32 AND CMAKE_BUILD_TYPE STREQUAL "Debug")
+    add_compile_options(-g -fsanitize=address,undefined)
+    add_link_options(-fsanitize=address,undefined)
+  endif()
 endif()
 
-# Tầng Domain: KHÔNG liên kết infrastructure, không I/O.
+# Tầng Domain: KHÔNG liên kết infrastructure, không I/O, không phụ thuộc tests/.
 file(GLOB_RECURSE DOMAIN_SRC CONFIGURE_DEPENDS src/domain/*.cpp)
 add_library(domain_core STATIC ${DOMAIN_SRC})
 target_include_directories(domain_core PUBLIC src)
@@ -26,8 +30,8 @@ file(GLOB_RECURSE UI_SRC CONFIGURE_DEPENDS src/presentation/*.cpp)
 add_executable(parking_app src/main.cpp ${UI_SRC})
 target_link_libraries(parking_app PRIVATE domain_core infra_real)
 
-# Test: chỉ domain_core + fakes (test cần tệp thật mới link thêm infra_real).
+# Test: domain_core + fakes (+ infra_real cho test tệp thật & RAII MC2/YC3).
 file(GLOB TEST_SRC CONFIGURE_DEPENDS tests/*.cpp)
 add_executable(parking_tests ${TEST_SRC})
 target_include_directories(parking_tests PRIVATE tests)
-target_link_libraries(parking_tests PRIVATE domain_core)
+target_link_libraries(parking_tests PRIVATE domain_core infra_real)
