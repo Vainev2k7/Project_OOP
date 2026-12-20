@@ -31,7 +31,7 @@ class FeeSchedule {
     // - Bất biến: không setter; đổi giá = tạo FeeSchedule mới. Lượt gửi giữ bản sao.
 public:
     explicit FeeSchedule(const FeeScheduleSpec& spec);
-
+    //Cac ham getter chi goi cac ham sao chep constructor mac dinh khong nem loi
     int version() const noexcept { return version_; }
     Money ticketFeeFor(VehicleType type) const noexcept { return ticketFees_[static_cast<std::size_t>(type)]; }
     Money monthlyFee() const noexcept { return monthlyFee_; }

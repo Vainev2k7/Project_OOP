@@ -16,11 +16,11 @@ FeeSchedule::FeeSchedule(const FeeScheduleSpec& spec)
       lostCardPenalty_(spec.lostCardPenalty),
       reissueFee_(spec.reissueFee),
       gateCloseTime_(spec.gateCloseTime) {
-    if (version_ < 1) throw DomainError("FeeSchedule: phiên bản phải >= 1");
+    if (version_ < 1) throw DomainError("FeeSchedule: phien ban phai >= 1");
 }
 
 int FeeSchedule::countOvernights(const DateTime& entryTime, const DateTime& exitTime) const {
-    if (exitTime < entryTime) throw DomainError("FeeSchedule: giờ ra trước giờ vào");
+    if (exitTime < entryTime) throw DomainError("FeeSchedule: gio ra truoc gio vao");
     const std::int64_t entry = entryTime.secondsSinceEpoch();
     const std::int64_t exit = exitTime.secondsSinceEpoch();
     const int close = gateCloseTime_.secondOfDay();
