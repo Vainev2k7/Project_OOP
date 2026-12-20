@@ -37,6 +37,13 @@ const MonthlyPass& MonthlyPassRegistry::registerPass(const std::string& plate, D
 const MonthlyPass& MonthlyPassRegistry::renewPass(const std::string& code, DateTime now) {
     auto it = passes_.find(code);
     if (it == passes_.end()) throw DomainError("Không tìm thấy thẻ tháng " + code);
+    // Bất biến: mỗi biển số tối đa một thẻ còn hiệu lực. Gia hạn thẻ cũ không được tạo thêm thẻ thứ hai.
+    for (const auto& kv : passes_) {
+        const MonthlyPass& other = *kv.second;
+        if (&other != it->second.get() && other.isActive() && other.plate() == it->second->plate() &&
+            other.covers(now))
+            throw DomainError("Biển số " + other.plate() + " đã có thẻ tháng khác còn hiệu lực: " + other.code());
+    }
     it->second->renew(now);  // ném nếu đã khóa, không đổi gì
     return *it->second;
 }

@@ -124,6 +124,21 @@ TEST_CASE(registry_gia_han) {
     CHECK_THROWS(reg.renewPass("MP-9999", at(10)), DomainError);
 }
 
+// Khóa lỗi: gia hạn thẻ cũ không được tạo ra hai thẻ còn hạn cho cùng một biển số.
+TEST_CASE(registry_gia_han_khong_tao_hai_the_cung_bien_so) {
+    MonthlyPassRegistry reg;
+    reg.registerPass("59X1", at(0));                  // MP-0001, hết hạn cuối ngày 29
+    reg.registerPass("59X2", at(0));                  // MP-0002, biển khác
+    reg.registerPass("59X1", at(30));                 // MP-0003: thẻ cũ đã hết hạn nên được đăng ký lại
+    DateTime oldTo = reg.find("MP-0001")->validTo();
+    CHECK_THROWS(reg.renewPass("MP-0001", at(31)), DomainError);  // MP-0003 đang còn hạn
+    CHECK(reg.find("MP-0001")->validTo() == oldTo);              // không đổi gì sau khi ném
+    CHECK(!reg.find("MP-0001")->covers(at(31)));
+    CHECK_NOTHROW(reg.renewPass("MP-0003", at(31)));             // gia hạn chính thẻ đang dùng: được
+    CHECK_NOTHROW(reg.renewPass("MP-0002", at(31)));             // biển khác không bị ảnh hưởng
+    CHECK_EQ(reg.size(), std::size_t(3));
+}
+
 TEST_CASE(registry_bao_mat_the_ma_khong_cap_lai) {
     MonthlyPassRegistry reg;
     const MonthlyPass& oldPass = reg.registerPass("59X1", at(0));
@@ -197,6 +212,7 @@ int test_pho_mc2() {
     RUN_TEST(pass_khoa_la_trang_thai_cuoi);
     RUN_TEST(registry_dang_ky_va_trung_bien_so);
     RUN_TEST(registry_gia_han);
+    RUN_TEST(registry_gia_han_khong_tao_hai_the_cung_bien_so);
     RUN_TEST(registry_bao_mat_the_ma_khong_cap_lai);
     RUN_TEST(registry_bao_mat_the_het_han_bi_tu_choi);
     RUN_TEST(lifetime_log_kich_ban_mat_the);

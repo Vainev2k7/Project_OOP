@@ -11,7 +11,7 @@
   `ld.exe: cannot find -lasan` và `cannot find -lubsan`, kết thúc `collect2.exe: error: ld returned 1 exit status`.
 - **Chẩn đoán**: bản `g++` của MSYS2 ucrt64 (MinGW-w64) không đi kèm thư viện runtime của AddressSanitizer/UBSan. WSL cũng chưa được cài trên máy (`Windows Subsystem for Linux is not installed`) nên không dùng được đường Linux mà README mô tả.
 - **Cách khắc phục**: cài `mingw-w64-clang-x86_64-clang` và `mingw-w64-clang-x86_64-compiler-rt` bằng `pacman`, biên dịch bộ test bằng `clang++ -fsanitize=address,undefined -fno-sanitize-recover=undefined`.
-- **Kiểm chứng**: 25 ca / 136 checks, mã thoát 0, không có `runtime error` và không có báo cáo AddressSanitizer. Log đầy đủ: `docs/d5_test_sanitizer_log_pho.txt`.
+- **Kiểm chứng**: 26 ca / 142 checks, mã thoát 0, không có `runtime error` và không có báo cáo AddressSanitizer. Log đầy đủ: `docs/d5_test_sanitizer_log_pho.txt`.
 - **Hạn chế còn lại**: LeakSanitizer không được hỗ trợ trên Windows, nên chưa có bằng chứng "không rò rỉ" theo nghĩa LSan. Cần chạy lại trên Linux/WSL nếu giảng viên yêu cầu `detect_leaks=1`.
 
 ## Sự cố #2 — Test lifetime log chỉ giữ log trong bộ nhớ, không có bản chạy thật để nộp (MC2 / D5)
@@ -36,8 +36,8 @@
 - **Bối cảnh**: `registerPass` chặn đăng ký khi biển số đã có thẻ còn hiệu lực (`findValidByPlate`). Nhưng thẻ hết hạn thì biển số đó được đăng ký thẻ mới.
 - **Triệu chứng (kịch bản)**: `MP-0001` hết hạn ngày 30; ngày 35 đăng ký `MP-0002` cho cùng biển số (hợp lệ); ngày 36 gọi `renewPass("MP-0001")`. Kết quả hiện tại: gia hạn thành công → biển số có **hai** thẻ còn hiệu lực, phá bất biến "mỗi biển số tối đa một thẻ còn hiệu lực".
 - **Nguyên nhân**: `renewPass` chỉ kiểm thẻ đang gia hạn (`MonthlyPass::renew` ném nếu bị khóa), không kiểm các thẻ khác cùng biển số.
-- **Hướng sửa đã thử trước đây**: trong `renewPass`, trước khi gọi `renew`, duyệt các thẻ khác cùng biển số còn `isActive()` và còn `covers(now)` thì ném `DomainError`; gia hạn chính thẻ mới (`MP-0002`) hoặc thẻ của biển số khác vẫn chạy. Bản sửa này (commit `ed4d20e`) nằm trong một bản clone tạm đã bị xóa nên **không có trong nhánh hiện tại**.
-- **Trạng thái hiện tại**: **CHƯA SỬA** trên `TranHoangPho`. Ca test `registry_gia_han` hiện chưa phủ kịch bản này.
+- **Cách sửa (đã áp dụng)**: trong `renewPass`, trước khi gọi `renew`, duyệt các thẻ khác cùng biển số còn `isActive()` và còn `covers(now)` thì ném `DomainError`; gia hạn chính thẻ đang dùng (`MP-0003` trong test) hoặc thẻ của biển số khác vẫn chạy. Một bản sửa tương tự từng làm ở bản clone tạm (commit `ed4d20e`) đã mất khi xóa clone; bản hiện tại được viết lại trên nhánh `TranHoangPho`.
+- **Trạng thái hiện tại**: **ĐÃ SỬA** trong `MonthlyPassRegistry::renewPass`. Test khóa lỗi `registry_gia_han_khong_tao_hai_the_cung_bien_so`: đăng ký lại sau hết hạn, gia hạn thẻ cũ phải ném và không đổi `validTo`; gia hạn thẻ đang dùng và thẻ biển khác vẫn chạy. Đã kiểm: bỏ bản sửa thì test trượt 3 check (142 checks, 3 failures); có bản sửa thì 142 checks, 0 failures, ASan và UBSan sạch.
 - **Chi tiết khi sửa**: điều kiện so sánh ngày nên viết `today.date() <= other.validTo()` vì `DateTime` tạm lúc đó chưa có `operator>=` (lỗi biên dịch gặp thật: `no match for 'operator>='`).
 
 ## Sự cố #5 — Đường dẫn `#include` sai sau khi đổi tên thư mục hạ tầng
