@@ -8,7 +8,7 @@ constexpr int kMinYear = 1970;
 constexpr int kMaxYear = 9999;
 constexpr std::int64_t kSecondsPerDay = 86400;
 
-// Ngày dương lịch -> số ngày từ 1970-01-01 (thuật toán Howard Hinnant).
+// Đổi Ngày dương lịch -> số ngày từ 1970-01-01 (thuật toán Howard Hinnant).
 std::int64_t civilToDays(std::int64_t y, int m, int d) noexcept {
     y -= (m <= 2) ? 1 : 0;                                   // năm bắt đầu từ tháng 3
     const std::int64_t era = (y >= 0 ? y : y - 399) / 400;   // chu kỳ 400 năm
@@ -35,9 +35,9 @@ void daysToCivil(std::int64_t z, std::int64_t& y, int& m, int& d) noexcept {
 
 TimeOfDay::TimeOfDay(int hour, int minute, int second)
     : hour_(hour), minute_(minute), second_(second) {
-    if (hour < 0 || hour > 23) throw DomainError("TimeOfDay: giờ phải trong [0, 23]");
-    if (minute < 0 || minute > 59) throw DomainError("TimeOfDay: phút phải trong [0, 59]");
-    if (second < 0 || second > 59) throw DomainError("TimeOfDay: giây phải trong [0, 59]");
+    if (hour < 0 || hour > 23) throw DomainError("TimeOfDay: gio phai trong [0, 23]");
+    if (minute < 0 || minute > 59) throw DomainError("TimeOfDay: phut phai trong [0, 59]");
+    if (second < 0 || second > 59) throw DomainError("TimeOfDay: giay phai trong [0, 59]");
 }
 
 bool DateTime::isLeapYear(int y) noexcept {
@@ -45,7 +45,7 @@ bool DateTime::isLeapYear(int y) noexcept {
 }
 
 int DateTime::daysInMonth(int year, int month) {
-    if (month < 1 || month > 12) throw DomainError("DateTime: tháng phải trong [1, 12]");
+    if (month < 1 || month > 12) throw DomainError("DateTime: thang phai trong [1, 12]");
     static constexpr int kDays[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
     if (month == 2 && isLeapYear(year)) return 29;
     return kDays[month - 1];
@@ -53,9 +53,9 @@ int DateTime::daysInMonth(int year, int month) {
 
 DateTime::DateTime(int year, int month, int day, int hour, int minute, int second)
     : year_(year), month_(month), day_(day), hour_(hour), minute_(minute), second_(second) {
-    if (year < kMinYear || year > kMaxYear) throw DomainError("DateTime: năm phải trong [1970, 9999]");
-    if (month < 1 || month > 12) throw DomainError("DateTime: tháng phải trong [1, 12]");
-    if (day < 1 || day > daysInMonth(year, month)) throw DomainError("DateTime: ngày không hợp lệ với tháng");
+    if (year < kMinYear || year > kMaxYear) throw DomainError("DateTime: nam phai trong [1970, 9999]");
+    if (month < 1 || month > 12) throw DomainError("DateTime: thang phai trong [1, 12]");
+    if (day < 1 || day > daysInMonth(year, month)) throw DomainError("DateTime: ngay khong hop le voi thang");
     (void)TimeOfDay(hour, minute, second);   // tái dùng kiểm tra giờ
 }
 
@@ -72,7 +72,7 @@ DateTime DateTime::addDays(int days) const {
     int m = 0;
     int d = 0;
     daysToCivil(daysSinceEpoch() + days, y, m, d);
-    if (y < kMinYear || y > kMaxYear) throw DomainError("DateTime: addDays vượt khỏi [1970, 9999]");
+    if (y < kMinYear || y > kMaxYear) throw DomainError("DateTime: addDays vuot khoi [1970, 9999]");
     return DateTime(static_cast<int>(y), m, d, hour_, minute_, second_);
 }
 
