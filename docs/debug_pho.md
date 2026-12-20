@@ -26,7 +26,7 @@
 - **Triệu chứng**: `dotnet test` dừng với `Framework 'Microsoft.NETCore.App', version '8.0.0' (x64)` không tìm thấy; chỉ có `10.0.14`.
 - **Chẩn đoán**: SDK .NET 10 biên dịch được `net8.0` nhưng không chạy được test nếu thiếu runtime 8.
 - **Cách khắc phục**: cài `Microsoft.DotNet.SDK.8` (8.0.428); giữ nguyên `net8.0` trong `.csproj` theo yêu cầu README.
-- **Kiểm chứng**: `dotnet test port_csharp/Parking.Translation.Tests` → 13 ca đạt, 0 lỗi, build 0 cảnh báo.
+- **Kiểm chứng**: `dotnet test port_csharp/Parking.Translation.Tests` → 12 ca đạt, 0 lỗi, build 0 cảnh báo.
 
 ---
 

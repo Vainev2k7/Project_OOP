@@ -12,10 +12,10 @@ public enum OccupancyLevel
 /// CAM KẾT (Entity): capacity > 0; 0 &lt;= occupied &lt;= capacity; 0 &lt; nearFullThreshold &lt; capacity.
 /// Thiết lập ở constructor; mọi thuộc tính chỉ có <c>private set</c>. Mọi thao tác hoặc giữ nguyên cam kết
 /// hoặc ném <see cref="DomainError"/> và KHÔNG đổi trạng thái (strong guarantee).
-/// So sánh theo ĐỊNH DANH thực thể: hai Zone bằng nhau khi cùng <see cref="Kind"/> (mỗi loại xe có đúng một phân khu),
-/// không phụ thuộc sức chứa hay số xe đang đỗ (khác Value Object như Money).
+/// Entity: KHÔNG định nghĩa Equals/== theo giá trị; so sánh mặc định của C# là so sánh tham chiếu
+/// (đúng với D3: mỗi Zone là một đối tượng có định danh riêng, khác Value Object như Money).
 /// </summary>
-public sealed class Zone : IEquatable<Zone>
+public sealed class Zone
 {
     public ZoneType Kind { get; }
     public int Capacity { get; private set; }
@@ -98,17 +98,6 @@ public sealed class Zone : IEquatable<Zone>
         OccupancyLevel.Full => "Đã đầy",
         _ => "?"
     };
-
-    // --- So sánh theo định danh (Kind), không theo trạng thái ---
-    public bool Equals(Zone? other) => other is not null && Kind == other.Kind;
-
-    public override bool Equals(object? obj) => Equals(obj as Zone);
-
-    public override int GetHashCode() => Kind.GetHashCode();
-
-    public static bool operator ==(Zone? left, Zone? right) => left is null ? right is null : left.Equals(right);
-
-    public static bool operator !=(Zone? left, Zone? right) => !(left == right);
 
     private static void RequireValid(int capacity, int threshold, int occupied)
     {

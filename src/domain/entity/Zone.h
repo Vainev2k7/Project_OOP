@@ -4,10 +4,12 @@
 #include <cstddef>
 #include <string>
 
+#include "domain/common/Types.h"
+
 namespace parking {
 
-// Phân khu đỗ xe. (Nếu Quý đưa ZoneKind vào Types.h thì chuyển khai báo này sang đó.)
-enum class ZoneKind { Bicycle = 0, Motorbike = 1, Car = 2 };
+// Phân khu đỗ xe: mỗi loại xe đúng một phân khu, dùng lại VehicleType của Quý (Types.h), không tự tạo enum riêng.
+using ZoneKind = VehicleType;
 constexpr std::size_t kZoneCount = 3;
 
 enum class OccupancyLevel { Normal, NearFull, Full };

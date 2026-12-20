@@ -85,30 +85,17 @@ public sealed class ZoneTests
         Assert.Equal(2, z.NearFullThreshold);
     }
 
-    // ---- Khác biệt ngữ nghĩa C++ vs C#: so sánh theo định danh thực thể ----
+    // ---- Khác biệt ngữ nghĩa C++ vs C#: Entity so sánh theo tham chiếu, không theo giá trị ----
     [Fact]
-    public void Equality_IsByKindNotByState()
+    public void Equality_IsByReferenceNotByValue()
     {
-        var a = new Zone(ZoneType.Car, 10, 3);
-        var b = new Zone(ZoneType.Car, 50, 5, 20);   // cùng loại, trạng thái khác
-        var c = new Zone(ZoneType.Motorbike, 10, 3); // khác loại, trạng thái giống a
+        var a = new Zone(ZoneType.Motorbike, 10, 3);
+        var sameData = new Zone(ZoneType.Motorbike, 10, 3);
 
-        Assert.Equal(a, b);
-        Assert.True(a == b);
-        Assert.Equal(a.GetHashCode(), b.GetHashCode());
-        Assert.NotEqual(a, c);
-        Assert.True(a != c);
-        Assert.False(a.Equals(null));
-    }
-
-    [Fact]
-    public void Equality_StaysStableAfterStateChange()
-    {
-        var a = new Zone(ZoneType.Car, 10, 3);
-        var hash = a.GetHashCode();
-        a.Occupy();
-        a.ChangeCapacity(20);
-        Assert.Equal(hash, a.GetHashCode());  // mã băm chỉ phụ thuộc Kind (bất biến)
+        Assert.True(a.Equals(a));
+        Assert.False(a.Equals(sameData));      // cùng dữ liệu vẫn là hai thực thể khác nhau
+        Assert.False(a == sameData);
+        Assert.NotNull(a);
     }
 
     [Fact]
