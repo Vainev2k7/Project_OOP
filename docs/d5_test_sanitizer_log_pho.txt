@@ -1,11 +1,11 @@
 D5 - Bang chung Sanitizer (Pho) - ngay 2026-12-20
-Nhanh: TranHoangPho (da gom ban sua renewPass + test registry_gia_han_khong_tao_hai_the_cung_bien_so)
+Nhanh: TranHoangPho (da gop TranNguyenPhong_; dung DateTime/FakeClock cua Phong; Types.h = Quy + ZoneType/ExitReason cua Phong)
 Trinh bien dich: clang version 22.1.8 (https://github.com/msys2/MINGW-packages d34feaaa1d0aff624c870910b6f2589aa40d20de) (MSYS2 clang64)
-Lenh: clang++ -std=c++17 -Wall -Wextra -Wpedantic -Isrc -Itests -g -fsanitize=address,undefined -fno-sanitize-recover=undefined tests/*.cpp src/domain/**/*.cpp
-Pham vi: toan bo bo test hien co (26 ca, 142 checks) gom test_pho_yc4, test_pho_mc2, test_smoke
+Lenh: clang++ -std=c++17 -Wall -Wextra -Wpedantic -Isrc -Itests -g -fsanitize=address,undefined -fno-sanitize-recover=undefined tests/*.cpp src/domain/*.cpp src/domain/*/*.cpp src/infrastructure/*.cpp
+Pham vi: toan bo bo test sau khi gop nhanh Phong (35 ca, 302 checks) gom test_pho_yc4, test_pho_mc2, test_smoke, test_mc2, test_yc3, test_phong_integration, test_phong_lifetime_mc2
 Luu y: LeakSanitizer khong ho tro tren Windows; ASan (loi bo nho) va UBSan (hanh vi khong xac dinh) deu bat.
 Ma thoat: 0 | Khong co 'runtime error' | Khong co bao cao AddressSanitizer
-Canh bao bien dich (chi clang -Wunused-private-field; g++ -Wall -Wextra -Wpedantic: 0 canh bao): 2 (private field storage_/notifier_ chua dung trong ParkingLot.h - tep cua Quy, khong thuoc Pho)
+Canh bao bien dich: 0 (clang va g++ -Wall -Wextra -Wpedantic)
 ------ Ket qua ------
 [RUN ] domain_chay_voi_fake
 [RUN ] fake_storage_gia_lap_loi_ghi
