@@ -19,24 +19,24 @@ SecurityHold::SecurityHold(HoldId holdId, SessionId sessionId, const std::string
                            const std::string& createdBy, const DateTime& createdAt)
     : holdId_(holdId),
       sessionId_(sessionId),
-      reason_(requireText(reason, "SecurityHold: lý do rỗng")),
-      createdBy_(requireText(createdBy, "SecurityHold: người lập rỗng")),
+      reason_(requireText(reason, "SecurityHold: ly do rong")),
+      createdBy_(requireText(createdBy, "SecurityHold: nguoi lap rong")),
       createdAt_(createdAt) {
-    if (holdId == 0) throw DomainError("SecurityHold: mã lệnh phải >= 1");
-    if (sessionId == 0) throw DomainError("SecurityHold: mã lượt gửi phải >= 1");
+    if (holdId == 0) throw DomainError("SecurityHold: ma lenh phai >= 1");
+    if (sessionId == 0) throw DomainError("SecurityHold: ma luot gui phai >= 1");
 }
 
 const LiftInfo& SecurityHold::liftInfo() const {
-    if (!liftInfo_) throw DomainError("SecurityHold: lệnh chưa được gỡ");
+    if (!liftInfo_) throw DomainError("SecurityHold: lenh chua duoc go");
     return *liftInfo_;
 }
 
 void SecurityHold::lift(const std::string& liftedBy, const std::string& liftNote, const DateTime& liftedAt) {
     // 1) Kiểm tra và chuẩn bị mọi thứ có thể ném, CHƯA đụng vào trạng thái.
-    if (!isActive()) throw DomainError("SecurityHold: lệnh đã được gỡ");
-    if (liftedAt < createdAt_) throw DomainError("SecurityHold: thời điểm gỡ trước thời điểm lập");
-    LiftInfo info{requireText(liftedBy, "SecurityHold: người gỡ rỗng"),
-                  requireText(liftNote, "SecurityHold: ghi chú gỡ rỗng"), liftedAt};
+    if (!isActive()) throw DomainError("SecurityHold: lenh da duoc go");
+    if (liftedAt < createdAt_) throw DomainError("SecurityHold: thoi diem go truoc thoi diem lap");
+    LiftInfo info{requireText(liftedBy, "SecurityHold: nguoi go rong"),
+                  requireText(liftNote, "SecurityHold: ghi chu go rong"), liftedAt};
     // 2) Commit bằng thao tác không ném (move std::string là noexcept).
     liftInfo_.emplace(std::move(info));
 }
