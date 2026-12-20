@@ -15,7 +15,7 @@ enum class PassStatus { Active, Locked };
 // Hiệu lực 30 ngày tính cả ngày cấp: cấp ngày 1 -> hết hạn 23:59:59 ngày 30 (00:00:00 ngày 31 đã hết).
 // plate: biển số đã chuẩn hóa (giá trị của LicensePlate do Quý cung cấp); chỉ xe máy - việc kiểm tra
 // loại xe do ParkingLot/registry nghiệp vụ đảm nhiệm vì MonthlyPass không biết VehicleType.
-// Lưu ý phụ thuộc: tính ngày dựa trên DateTime::epochSeconds() (UTC) - cập nhật theo DateTime của Quý.
+// Lưu ý phụ thuộc: tính ngày dựa trên epochOf()/fromEpoch() trong DateTimeEpoch.h (UTC), chạy được với cả DateTime của Phong lẫn của Quý.
 class MonthlyPass {
 public:
     static constexpr int kValidDays = 30;

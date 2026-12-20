@@ -1,5 +1,6 @@
 // YC4 (Pho): Zone + ZoneOccupancyMonitor + INotifier (ca #1 Zone, #14 chống lặp & cô lập lỗi).
 #include "TestHarness.h"
+#include "domain/value/DateTimeEpoch.h"
 #include "domain/common/DomainError.h"
 #include "domain/entity/Zone.h"
 #include "domain/service/ZoneOccupancyMonitor.h"
@@ -62,7 +63,7 @@ TEST_CASE(monitor_dung_ba_canh_bao_khong_lap) {
     fake::RecordingNotifier notifier;
     ZoneOccupancyMonitor monitor(notifier);
     Zone z(ZoneKind::Motorbike, 10, 3);
-    DateTime t(100);
+    const DateTime t = fromEpoch(100);
 
     for (int i = 0; i < 6; ++i) { z.occupy(); monitor.observe(z, t); }
     CHECK_EQ(notifier.alerts.size(), std::size_t(0));  // còn 4 chỗ: bình thường
@@ -94,10 +95,10 @@ TEST_CASE(monitor_ba_khu_doc_lap) {
     fake::RecordingNotifier notifier;
     ZoneOccupancyMonitor monitor(notifier);
     Zone bike(ZoneKind::Bicycle, 4, 1), car(ZoneKind::Car, 4, 1);
-    for (int i = 0; i < 4; ++i) { bike.occupy(); monitor.observe(bike, DateTime(1)); }
+    for (int i = 0; i < 4; ++i) { bike.occupy(); monitor.observe(bike, fromEpoch(1)); }
     CHECK(monitor.lastLevel(ZoneKind::Bicycle) == OccupancyLevel::Full);
     CHECK(monitor.lastLevel(ZoneKind::Car) == OccupancyLevel::Normal);  // khu khác không bị ảnh hưởng
-    monitor.observe(car, DateTime(1));
+    monitor.observe(car, fromEpoch(1));
     for (const OccupancyAlert& a : notifier.alerts) CHECK(a.zone() == ZoneKind::Bicycle);
 }
 
@@ -106,11 +107,11 @@ TEST_CASE(monitor_co_lap_loi_notifier) {
     ZoneOccupancyMonitor monitor(notifier);
     Zone z(ZoneKind::Car, 3, 1);
     z.occupy(); z.occupy();  // còn 1 chỗ: NearFull
-    CHECK_NOTHROW(monitor.observe(z, DateTime(5)));  // lỗi kênh KHÔNG lan ra
+    CHECK_NOTHROW(monitor.observe(z, fromEpoch(5)));  // lỗi kênh KHÔNG lan ra
     CHECK_EQ(notifier.calls, 1);
     CHECK_EQ(monitor.notifyFailures(), 1);
     CHECK(monitor.lastLevel(ZoneKind::Car) == OccupancyLevel::NearFull);  // mức vẫn được cập nhật
-    CHECK_NOTHROW(monitor.observe(z, DateTime(6)));
+    CHECK_NOTHROW(monitor.observe(z, fromEpoch(6)));
     CHECK_EQ(notifier.calls, 1);  // không thử báo lại cùng mức
     z.occupy();                   // nghiệp vụ vẫn chạy bình thường
     CHECK_EQ(z.occupied(), 3);
@@ -121,19 +122,19 @@ TEST_CASE(monitor_syncFrom_khong_bao_gia) {
     ZoneOccupancyMonitor monitor(notifier);
     Zone z(ZoneKind::Motorbike, 10, 3, 9);  // vừa nạp từ snapshot: đang NearFull
     monitor.syncFrom(z);
-    monitor.observe(z, DateTime(1));
+    monitor.observe(z, fromEpoch(1));
     CHECK(notifier.alerts.empty());
 }
 
 TEST_CASE(occupancy_alert_bat_bien) {
-    CHECK_THROWS(OccupancyAlert(ZoneKind::Car, OccupancyLevel::Full, OccupancyLevel::Full, 3, 3, DateTime(0)),
+    CHECK_THROWS(OccupancyAlert(ZoneKind::Car, OccupancyLevel::Full, OccupancyLevel::Full, 3, 3, fromEpoch(0)),
                  DomainError);
-    CHECK_THROWS(OccupancyAlert(ZoneKind::Car, OccupancyLevel::Normal, OccupancyLevel::Full, 4, 3, DateTime(0)),
+    CHECK_THROWS(OccupancyAlert(ZoneKind::Car, OccupancyLevel::Normal, OccupancyLevel::Full, 4, 3, fromEpoch(0)),
                  DomainError);
-    CHECK_THROWS(OccupancyAlert(ZoneKind::Car, OccupancyLevel::Normal, OccupancyLevel::Full, 1, 0, DateTime(0)),
+    CHECK_THROWS(OccupancyAlert(ZoneKind::Car, OccupancyLevel::Normal, OccupancyLevel::Full, 1, 0, fromEpoch(0)),
                  DomainError);
-    OccupancyAlert a(ZoneKind::Car, OccupancyLevel::Normal, OccupancyLevel::Full, 3, 3, DateTime(7));
-    OccupancyAlert b(ZoneKind::Car, OccupancyLevel::Normal, OccupancyLevel::Full, 3, 3, DateTime(7));
+    OccupancyAlert a(ZoneKind::Car, OccupancyLevel::Normal, OccupancyLevel::Full, 3, 3, fromEpoch(7));
+    OccupancyAlert b(ZoneKind::Car, OccupancyLevel::Normal, OccupancyLevel::Full, 3, 3, fromEpoch(7));
     CHECK(a == b);
     CHECK(!a.describe().empty());
 }

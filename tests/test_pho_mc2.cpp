@@ -8,6 +8,7 @@
 #include "domain/entity/MonthlyPassRegistry.h"
 #include "domain/entity/TicketCardPool.h"
 #include "fakes/FakeClock.h"
+#include "domain/value/DateTimeEpoch.h"
 
 using namespace parking;
 
@@ -15,7 +16,7 @@ namespace {
 constexpr long long kDay = 86400;
 // Mốc cố định (ngày 0 = 1970-01-01 theo DateTime tạm); "ngày d lúc hh:mm:ss".
 DateTime at(long long day, int h = 0, int m = 0, int s = 0) {
-    return DateTime(day * kDay + h * 3600 + m * 60 + s);
+    return fromEpoch(day * kDay + h * 3600 + m * 60 + s);
 }
 }  // namespace
 
@@ -195,10 +196,11 @@ TEST_CASE(lifetime_log_kich_ban_mat_the) {
 TEST_CASE(pass_covers_dung_voi_fake_clock) {
     fake::FakeClock clock(at(0, 12));
     MonthlyPass p("MP-0001", "59X1", clock.now());
-    clock.setNow(at(29, 23, 59, 59));
-    CHECK(p.covers(clock.now()));
-    clock.advanceSeconds(1);  // 00:00:00 ngày 31
-    CHECK(!p.covers(clock.now()));
+    // Chỉ dùng FakeClock(DateTime) + now() (có ở cả hai bản FakeClock); mỗi mốc là một đồng hồ mới.
+    fake::FakeClock lastSecond(at(29, 23, 59, 59));
+    CHECK(p.covers(lastSecond.now()));
+    fake::FakeClock nextDay(at(30));  // 00:00:00 ngày 31
+    CHECK(!p.covers(nextDay.now()));
 }
 
 int test_pho_mc2() {
