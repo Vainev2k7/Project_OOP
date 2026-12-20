@@ -15,8 +15,8 @@ $infra  = @(Get-ChildItem src\infrastructure -Recurse -Filter *.cpp | ForEach-Ob
 $ui     = @(Get-ChildItem src\presentation -Recurse -Filter *.cpp | ForEach-Object FullName)
 $tests  = @(Get-ChildItem tests -Filter *.cpp | ForEach-Object FullName)
 
-Write-Host '== build parking_tests (domain + fakes) =='
-& g++ @flags @tests @domain -o build\parking_tests.exe
+Write-Host '== build parking_tests (domain + fakes + infra_real cho MC2/YC3) =='
+& g++ @flags @tests @domain @infra -o build\parking_tests.exe
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
 Write-Host '== build parking_app =='

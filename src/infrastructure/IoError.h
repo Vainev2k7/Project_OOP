@@ -6,7 +6,8 @@
 
 namespace parking::infra {
 
-// Lỗi I/O (mở/ghi/đổi tên tệp thất bại). Không phải lỗi nghiệp vụ.
+// CAM KẾT:
+// - Ngoại lệ đại diện riêng cho mọi lỗi I/O và hệ thống tệp ở tầng Infrastructure (không phải lỗi nghiệp vụ).
 class IoError : public std::runtime_error {
 public:
     explicit IoError(const std::string& message) : std::runtime_error(message) {}
@@ -14,4 +15,4 @@ public:
 
 }  // namespace parking::infra
 
-#endif
+#endif  // PARKING_INFRA_IOERROR_H
