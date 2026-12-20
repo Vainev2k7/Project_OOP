@@ -42,6 +42,8 @@ public:
     void changeCapacity(int newCapacity);    // ném nếu < occupied hoặc <= ngưỡng
     void changeThreshold(int newThreshold);  // ném nếu <= 0 hoặc >= capacity
     void reconfigure(int newCapacity, int newThreshold);  // đổi đồng thời, kiểm tra cả hai
+    // Khôi phục từ bản chụp: kiểm tra đủ cả ba giá trị theo cam kết rồi mới gán (ném thì không đổi gì).
+    void restoreState(int capacity, int nearFullThreshold, int occupied);
 
 private:
     ZoneKind kind_;

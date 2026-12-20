@@ -3,6 +3,7 @@
 
 #include "domain/common/DomainError.h"
 #include "domain/common/Types.h"
+#include "domain/entity/TicketCardPool.h"
 #include "domain/value/CashEntry.h"
 #include "domain/value/DateTime.h"
 #include "domain/value/Money.h"
@@ -54,23 +55,25 @@ struct SessionRecord {
     bool operator!=(const SessionRecord& other) const { return !(*this == other); }
 };
 
+// Phần khôi phục của Pho (YC4/MC2). Mọi giá trị đều được kiểm lại bằng constructor/hàm restore của entity khi nạp.
 struct ZoneRecord {
     ZoneType type = ZoneType::Bicycle;
     int capacity = 0;
     int occupied = 0;
-    int alertThresholdPercent = 80;
+    int nearFullThreshold = 0;  // số chỗ trống còn lại tối đa để coi là "Sắp đầy"
 };
 
 struct TicketCardRecord {
     std::string cardId;
-    bool inUse = false;
+    CardState state = CardState::Available;  // Available / InUse / Invalidated (mất thẻ, không quay lại)
 };
 
 struct PassRecord {
     std::string passId;
     std::string plate;
-    DateTime expiresAt;
-    bool active = true;
+    DateTime validFrom;
+    DateTime validTo;
+    bool active = true;  // false = đã khóa (báo mất)
 };
 
 struct HoldRecord {

@@ -4,6 +4,7 @@
 int test_smoke();
 int test_pho_yc4();
 int test_pho_mc2();
+int test_pho_lot();
 int test_mc2();
 int test_yc3();
 int test_phong_integration();
@@ -21,6 +22,7 @@ int main() {
     test_smoke();
     test_pho_yc4();
     test_pho_mc2();
+    test_pho_lot();
     test_mc2();
     test_yc3();
     test_phong_integration();

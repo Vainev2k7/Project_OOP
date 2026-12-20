@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace parking {
@@ -24,6 +25,13 @@ public:
     void acquireSpecific(const std::string& code);  // cấp đúng mã (khôi phục/quét thẻ); ném nếu không Available
     void release(const std::string& code);          // InUse -> Available; ném nếu không phải InUse
     void invalidate(const std::string& code);       // InUse/Available -> Invalidated (mất thẻ)
+
+    // Khôi phục trạng thái từng mã từ bản chụp: phải đúng tập mã của kho (không thừa, không thiếu, không trùng).
+    // Kiểm tra hết rồi mới gán; ném thì không đổi gì.
+    void restoreStates(const std::vector<std::pair<std::string, CardState>>& states);
+
+    // Trạng thái từng mã theo thứ tự cấp (dùng để lưu bản chụp).
+    std::vector<std::pair<std::string, CardState>> states() const;
 
     bool contains(const std::string& code) const;
     CardState stateOf(const std::string& code) const;  // ném nếu mã không thuộc kho

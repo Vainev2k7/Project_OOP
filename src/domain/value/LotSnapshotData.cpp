@@ -148,6 +148,21 @@ std::string SnapshotCodec::serialize(const LotSnapshotData& data) {
                (c.sessionId.has_value() ? std::to_string(*c.sessionId) : "") + "\n";
     }
 
+    for (const auto& z : data.zoneRecords) {
+        out += "ZONE|" + std::to_string(static_cast<int>(z.type)) + "|" + std::to_string(z.capacity) + "|" +
+               std::to_string(z.occupied) + "|" + std::to_string(z.nearFullThreshold) + "\n";
+    }
+
+    for (const auto& c : data.ticketCardRecords) {
+        out += "CARD|" + escapeField(c.cardId) + "|" + std::to_string(static_cast<int>(c.state)) + "\n";
+    }
+
+    for (const auto& p : data.passRecords) {
+        out += "PASS|" + escapeField(p.passId) + "|" + escapeField(p.plate) + "|" +
+               std::to_string(p.validFrom.epochSeconds()) + "|" + std::to_string(p.validTo.epochSeconds()) + "|" +
+               (p.active ? "1" : "0") + "\n";
+    }
+
     for (const auto& h : data.holdRecords) {
         out += "HOLD|" + std::to_string(h.sessionId) + "|" +
                escapeField(h.reason) + "|" +
@@ -228,6 +243,39 @@ LotSnapshotData SnapshotCodec::deserialize(const std::string& text) {
                 rec.sessionId = parseInt64Strict(fields[6], "CashRecord.sessionId");
             }
             data.cashRecords.push_back(rec);
+        } else if (tag == "ZONE") {
+            if (fields.size() != 5) {
+                throw DomainError("SnapshotCodec: dòng ZONE sai số lượng trường");
+            }
+            ZoneRecord rec;
+            rec.type = parseZoneType(fields[1]);
+            rec.capacity = static_cast<int>(parseInt64Strict(fields[2], "ZoneRecord.capacity"));
+            rec.occupied = static_cast<int>(parseInt64Strict(fields[3], "ZoneRecord.occupied"));
+            rec.nearFullThreshold = static_cast<int>(parseInt64Strict(fields[4], "ZoneRecord.nearFullThreshold"));
+            data.zoneRecords.push_back(rec);
+        } else if (tag == "CARD") {
+            if (fields.size() != 3) {
+                throw DomainError("SnapshotCodec: dòng CARD sai số lượng trường");
+            }
+            TicketCardRecord rec;
+            rec.cardId = fields[1];
+            const std::int64_t st = parseInt64Strict(fields[2], "TicketCardRecord.state");
+            if (st < 0 || st > 2) {
+                throw DomainError("SnapshotCodec: trạng thái thẻ lượt nằm ngoài phạm vi");
+            }
+            rec.state = static_cast<CardState>(st);
+            data.ticketCardRecords.push_back(rec);
+        } else if (tag == "PASS") {
+            if (fields.size() != 6) {
+                throw DomainError("SnapshotCodec: dòng PASS sai số lượng trường");
+            }
+            PassRecord rec;
+            rec.passId = fields[1];
+            rec.plate = fields[2];
+            rec.validFrom = DateTime(parseInt64Strict(fields[3], "PassRecord.validFrom"));
+            rec.validTo = DateTime(parseInt64Strict(fields[4], "PassRecord.validTo"));
+            rec.active = parseBoolStrict(fields[5], "PassRecord.active");
+            data.passRecords.push_back(rec);
         } else if (tag == "HOLD") {
             if (fields.size() != 5) {
                 throw DomainError("SnapshotCodec: dòng HOLD sai số lượng trường");

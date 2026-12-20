@@ -65,4 +65,11 @@ void Zone::reconfigure(int newCapacity, int newThreshold) {
     nearFullThreshold_ = newThreshold;
 }
 
+void Zone::restoreState(int capacity, int nearFullThreshold, int occupied) {
+    requireValid(capacity, nearFullThreshold, occupied);
+    capacity_ = capacity;
+    nearFullThreshold_ = nearFullThreshold;
+    occupied_ = occupied;
+}
+
 }  // namespace parking

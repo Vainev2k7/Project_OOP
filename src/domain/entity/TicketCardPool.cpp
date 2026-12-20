@@ -49,6 +49,23 @@ void TicketCardPool::invalidate(const std::string& code) {
     it->second = CardState::Invalidated;
 }
 
+void TicketCardPool::restoreStates(const std::vector<std::pair<std::string, CardState>>& states) {
+    if (states.size() != states_.size()) throw DomainError("Bản chụp kho thẻ lượt không khớp số mã của kho");
+    std::map<std::string, CardState> next;
+    for (const auto& kv : states) {
+        if (!contains(kv.first)) throw DomainError("Mã thẻ lượt không thuộc kho: " + kv.first);
+        if (!next.emplace(kv.first, kv.second).second) throw DomainError("Mã thẻ lượt bị trùng trong bản chụp: " + kv.first);
+    }
+    states_ = std::move(next);
+}
+
+std::vector<std::pair<std::string, CardState>> TicketCardPool::states() const {
+    std::vector<std::pair<std::string, CardState>> out;
+    out.reserve(order_.size());
+    for (const std::string& c : order_) out.emplace_back(c, states_.at(c));
+    return out;
+}
+
 bool TicketCardPool::contains(const std::string& code) const { return states_.count(code) != 0; }
 
 CardState TicketCardPool::stateOf(const std::string& code) const {

@@ -2,7 +2,7 @@ D5 - Bang chung Sanitizer (Pho) - ngay 2026-12-20
 Nhanh: TranHoangPho (da gop TranNguyenPhong_ va quy/value-objects; DateTime/Money/FakeClock/TestHarness la ban hop API cua Phong + Quy)
 Trinh bien dich: clang version 22.1.8 (https://github.com/msys2/MINGW-packages d34feaaa1d0aff624c870910b6f2589aa40d20de) (MSYS2 clang64)
 Lenh: clang++ -std=c++17 -Wall -Wextra -Wpedantic -Isrc -Itests -g -fsanitize=address,undefined -fno-sanitize-recover=undefined tests/*.cpp src/domain/*.cpp src/domain/*/*.cpp src/infrastructure/*.cpp
-Pham vi: toan bo bo test sau khi gop Phong + Quy (506 checks) gom test_pho_*, test_smoke, test_mc2, test_yc3, test_phong_*, test_quy_* (8 tep)
+Pham vi: toan bo bo test sau khi gop Phong + Quy (573 checks, them test_pho_lot: the thang/phan khu/dieu tiet/khoi phuc/ca loi) gom test_pho_*, test_smoke, test_mc2, test_yc3, test_phong_*, test_quy_* (8 tep)
 Luu y: LeakSanitizer khong ho tro tren Windows; ASan (loi bo nho) va UBSan (hanh vi khong xac dinh) deu bat.
 Ma thoat: 0 | Khong co 'runtime error' | Khong co bao cao AddressSanitizer
 Canh bao bien dich: 0 (clang va g++ -Wall -Wextra -Wpedantic)

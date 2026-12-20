@@ -39,6 +39,11 @@ public:
     int run();
 
 private:
+    // Phần Trần Hoàng Pho (YC4 & MC2)
+    void showDashboard();
+    void handleMonthlyPass();
+    void handleZoneSettings();
+
     // Phần Trần Nguyên Phong (YC3 & demo lưu trữ MC2)
     void handleShiftReport();
     void handleRecordCashDemo();
