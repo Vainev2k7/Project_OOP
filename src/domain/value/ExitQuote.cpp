@@ -6,12 +6,12 @@ namespace parking {
 
 ExitQuote::ExitQuote(SessionId sessionId, ExitKind kind, const DateTime& quotedAt, const ExitCharges& charges)
     : sessionId_(sessionId), kind_(kind), quotedAt_(quotedAt), charges_(charges) {
-    if (sessionId == 0) throw DomainError("ExitQuote: mã lượt gửi phải >= 1");
-    if (charges.nights < 0) throw DomainError("ExitQuote: số đêm không được âm");
+    if (sessionId == 0) throw DomainError("ExitQuote: ma luot gui phai >= 1");
+    if (charges.nights < 0) throw DomainError("ExitQuote: so dem khong duoc am");
     if (charges.nights == 0 && charges.overnightFee != Money(0))
-        throw DomainError("ExitQuote: không qua đêm thì phí qua đêm phải bằng 0");
+        throw DomainError("ExitQuote: khong qua dem thi phi qua dem phai bang 0");
     if (kind == ExitKind::Normal && charges.penalty != Money(0))
-        throw DomainError("ExitQuote: ra bình thường không có tiền phạt");
+        throw DomainError("ExitQuote: ra binh thuong khong co tien phat");
     (void)total();   // tổng tràn số thì báo giá không được tồn tại
 }
 
