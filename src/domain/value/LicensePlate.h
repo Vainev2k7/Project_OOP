@@ -12,6 +12,7 @@ class LicensePlate {
 public:
     explicit LicensePlate(const std::string& raw);
 
+    //Ham getter
     const std::string& value() const noexcept { return normalized_; }
 
     bool operator==(const LicensePlate& o) const noexcept { return normalized_ == o.normalized_; }
