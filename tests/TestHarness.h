@@ -17,6 +17,9 @@ inline void reportFailure(const char* file, int line, const std::string& msg) {
 }
 }  // namespace testharness
 
+// Tương thích test của Quý (tests/test_quy_*.cpp gọi testFailures() ngoài namespace).
+inline int& testFailures() { return testharness::failures(); }
+
 #define CHECK(cond)                                                                         \
     do {                                                                                    \
         ++testharness::checks();                                                            \

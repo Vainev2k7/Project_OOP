@@ -1,43 +1,32 @@
-#ifndef PARKING_DOMAIN_VALUE_MONEY_H
-#define PARKING_DOMAIN_VALUE_MONEY_H
+#ifndef PARKING_DOMAIN_MONEY_H
+#define PARKING_DOMAIN_MONEY_H
 
-#include "domain/common/DomainError.h"
+#include <cstdint>
+namespace parking
+{
+    class Money
+    {
+        // CAM KET:
+        //  vnd_ >= 0 trong suot ovng doi; thiet lap o constructor (nem DomainError neu am)
+        // Bat bien: khong setter, moi phep tinh se tra ve mot Money moi, khong thay doi cac Money cu
+        // Cong/ nhan neu tran int64 se bi tu choi bang DomainError, khong bao gio tran ngam
 
-#include <limits>
+    public:
+        explicit Money(std::int64_t vnd = 0); // constructor Money truyen 1 tham so va luon explicit
+        std::int64_t vnd() const noexcept { return vnd_; };
+        Money operator+(const Money &other) const;
+        Money checkedSub(const Money &other) const;
+        Money subFloorZero(const Money &other) const noexcept; //Cam ket Money se khong bao gio < 0, su dung noexcept vi ham khong co truong hop dau vao nao that bai, khong can nem ngoai le
+        Money times(int factor) const;
+        bool operator==(const Money &other) const noexcept { return vnd_ == other.vnd_; };
+        bool operator!=(const Money &other) const noexcept { return !(*this == other); };
+        bool operator<(const Money &other) const noexcept { return vnd_ < other.vnd_; };
+        bool operator<=(const Money &other) const noexcept { return vnd_ <= other.vnd_; };
+        bool operator>(const Money &other) const noexcept { return vnd_ > other.vnd_; };
+        bool operator>=(const Money &other) const noexcept { return vnd_ >= other.vnd_; };
+    private:
+        std::int64_t vnd_;
+    };
+}
 
-namespace parking {
-
-// TẠM THỜI (placeholder) để khung domain_core biên dịch độc lập không phụ thuộc tests/.
-// Quý thay bằng Money đầy đủ khi merge nhánh cá nhân (giữ nguyên tên class và bất biến >= 0).
-// CAM KẾT: Value Object bất biến (Rule of Zero); vnd_ >= 0; cộng chống tràn số.
-class Money {
-public:
-    explicit Money(long long vnd = 0) : vnd_(vnd) {
-        if (vnd_ < 0) {
-            throw DomainError("Money: số tiền không được âm");
-        }
-    }
-
-    long long vnd() const { return vnd_; }
-
-    Money operator+(const Money& other) const {
-        if (vnd_ > std::numeric_limits<long long>::max() - other.vnd_) {
-            throw DomainError("Money: tràn số khi cộng");
-        }
-        return Money{vnd_ + other.vnd_};
-    }
-
-    bool operator==(const Money& other) const { return vnd_ == other.vnd_; }
-    bool operator!=(const Money& other) const { return vnd_ != other.vnd_; }
-    bool operator<(const Money& other) const { return vnd_ < other.vnd_; }
-    bool operator<=(const Money& other) const { return vnd_ <= other.vnd_; }
-    bool operator>(const Money& other) const { return vnd_ > other.vnd_; }
-    bool operator>=(const Money& other) const { return vnd_ >= other.vnd_; }
-
-private:
-    long long vnd_;
-};
-
-}  // namespace parking
-
-#endif  // PARKING_DOMAIN_VALUE_MONEY_H
+#endif

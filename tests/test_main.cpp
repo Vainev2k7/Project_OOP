@@ -8,6 +8,14 @@ int test_mc2();
 int test_yc3();
 int test_phong_integration();
 int test_phong_lifetime_mc2();
+int test_quy_clock();
+int test_quy_datetime();
+int test_quy_exit_quote();
+int test_quy_fee();
+int test_quy_hold();
+int test_quy_hold_registry();
+int test_quy_money();
+int test_quy_plate();
 
 int main() {
     test_smoke();
@@ -17,5 +25,13 @@ int main() {
     test_yc3();
     test_phong_integration();
     test_phong_lifetime_mc2();
+    test_quy_clock();
+    test_quy_datetime();
+    test_quy_exit_quote();
+    test_quy_fee();
+    test_quy_hold();
+    test_quy_hold_registry();
+    test_quy_money();
+    test_quy_plate();
     return TEST_SUMMARY();
 }

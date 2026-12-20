@@ -1,3 +1,4 @@
+// src/infra/SystemClock.h
 #ifndef PARKING_INFRA_SYSTEMCLOCK_H
 #define PARKING_INFRA_SYSTEMCLOCK_H
 
@@ -5,7 +6,7 @@
 
 namespace parking::infra {
 
-// Bản thật của IClock (đọc đồng hồ hệ thống). Domain KHÔNG được include <chrono>.
+// Đồng hồ thật: đọc giờ máy (giờ địa phương). Chỉ main.cpp tạo đối tượng này.
 class SystemClock final : public IClock {
 public:
     DateTime now() const override;
@@ -13,4 +14,4 @@ public:
 
 }  // namespace parking::infra
 
-#endif
+#endif  // PARKING_INFRA_SYSTEMCLOCK_H
