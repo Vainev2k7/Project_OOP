@@ -30,6 +30,33 @@
 
 ---
 
-## **[CẦN BỔ SUNG]** Sự cố về mã domain do Pho tự gặp
+## Sự cố #4 — `renewPass` có thể tạo hai thẻ tháng còn hạn cho cùng một biển số (MC2 / bất biến `MonthlyPassRegistry`)
 
-Phần này dành cho các lỗi thực tế khi viết `Zone`, `TicketCardPool`, `MonthlyPass`, `MonthlyPassRegistry`, `ZoneOccupancyMonitor` (ví dụ lỗi lặp cảnh báo, lỗi biên 23:59:59, cô lập lỗi `INotifier`). Với mỗi sự cố ghi: bối cảnh, triệu chứng, nguyên nhân, cách sửa và tên ca test khóa lỗi (các ca hiện có: `monitor_dung_ba_canh_bao_khong_lap`, `monitor_co_lap_loi_notifier`, `pass_het_han_dung_bien_23_59_59`, `registry_bao_mat_the_ma_khong_cap_lai`).
+- **Nguồn**: lịch sử phiên làm việc 2026-12-19 (rà soát mã đã viết, kiểm bằng test tạm dùng stub `DateTime`/`LicensePlate`).
+- **Bối cảnh**: `registerPass` chặn đăng ký khi biển số đã có thẻ còn hiệu lực (`findValidByPlate`). Nhưng thẻ hết hạn thì biển số đó được đăng ký thẻ mới.
+- **Triệu chứng (kịch bản)**: `MP-0001` hết hạn ngày 30; ngày 35 đăng ký `MP-0002` cho cùng biển số (hợp lệ); ngày 36 gọi `renewPass("MP-0001")`. Kết quả hiện tại: gia hạn thành công → biển số có **hai** thẻ còn hiệu lực, phá bất biến "mỗi biển số tối đa một thẻ còn hiệu lực".
+- **Nguyên nhân**: `renewPass` chỉ kiểm thẻ đang gia hạn (`MonthlyPass::renew` ném nếu bị khóa), không kiểm các thẻ khác cùng biển số.
+- **Hướng sửa đã thử trước đây**: trong `renewPass`, trước khi gọi `renew`, duyệt các thẻ khác cùng biển số còn `isActive()` và còn `covers(now)` thì ném `DomainError`; gia hạn chính thẻ mới (`MP-0002`) hoặc thẻ của biển số khác vẫn chạy. Bản sửa này (commit `ed4d20e`) nằm trong một bản clone tạm đã bị xóa nên **không có trong nhánh hiện tại**.
+- **Trạng thái hiện tại**: **CHƯA SỬA** trên `TranHoangPho`. Ca test `registry_gia_han` hiện chưa phủ kịch bản này.
+- **Chi tiết khi sửa**: điều kiện so sánh ngày nên viết `today.date() <= other.validTo()` vì `DateTime` tạm lúc đó chưa có `operator>=` (lỗi biên dịch gặp thật: `no match for 'operator>='`).
+
+## Sự cố #5 — Đường dẫn `#include` sai sau khi đổi tên thư mục hạ tầng
+
+- **Nguồn**: lịch sử phiên 2026-12-19.
+- **Triệu chứng**: `fatal error: infra/ConsoleNotifier.h: No such file or directory` khi build test tạm.
+- **Nguyên nhân**: nhóm thống nhất thư mục `src/infrastructure/` (README), còn mã/ test tạm vẫn dùng tên cũ `infra/`.
+- **Cách sửa**: đổi thành `#include "infrastructure/ConsoleNotifier.h"`.
+
+## Sự cố #6 — Kỳ vọng sai trong test tạm của `ZoneOccupancyMonitor`
+
+- **Nguồn**: lịch sử phiên 2026-12-19.
+- **Triệu chứng**: test tạm báo `FAIL line 46: rec.alerts().size()==1`.
+- **Chẩn đoán**: lỗi nằm ở **kỳ vọng của test**, không ở mã: sau khi mức lấp đầy đi lên rồi xuống dưới ngưỡng, rồi lại lên ngưỡng, monitor phải báo "sắp đầy" lần nữa (chỉ chống báo lặp khi mức không đổi).
+- **Kết quả**: mã giữ nguyên; ca test chính thức `monitor_dung_ba_canh_bao_khong_lap` kiểm đúng 3 cảnh báo, không lặp.
+
+## Sự cố #7 — PR vào `main` bị gộp khi chưa qua duyệt (quy trình nhóm)
+
+- **Nguồn**: lịch sử phiên 2026-12-19.
+- **Triệu chứng**: PR #3 (từ `TranHoangPho`) bị merge vào `main` dù README yêu cầu có người duyệt và chạy Sanitizer trước.
+- **Cách xử lý**: `main` được đưa về commit `8e7587d` (khung dự án chung) bằng `--force-with-lease`; các nhánh `TranHoangPho`, `TranNguyenPhong_`, `NguyenVanThienQuy` giữ nguyên. Ai đã `pull` `main` trong thời gian đó phải `git fetch` rồi `git reset --hard origin/main`.
+- **Bài học**: chỉ mở PR khi đã đủ checklist trong `.github/pull_request_template.md`.
