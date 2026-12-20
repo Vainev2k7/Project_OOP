@@ -1,10 +1,29 @@
+# Build directories & compiled binaries (C++)
 build/
-build-*/
+build-debug/
+cmake-build-*/
 *.exe
+*.out
 *.o
 *.obj
-.vs/
-.vscode/
+*.a
+*.lib
+*.pdb
+
+# Build directories (.NET / C#)
+port_csharp/**/bin/
+port_csharp/**/obj/
+port_csharp/TestResults/
+
+# Runtime data & test temporary outputs
+data/*.dat
+data/*.log
+data/*.tmp
 tests/tmp/
-data/*
-!data/.gitkeep
+
+# IDE / OS metadata
+.vscode/
+.vs/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,113 @@
+#ifndef PARKING_DOMAIN_VALUE_LOT_SNAPSHOT_DATA_H
+#define PARKING_DOMAIN_VALUE_LOT_SNAPSHOT_DATA_H
+
+#include "domain/common/DomainError.h"
+#include "domain/common/Types.h"
+#include "domain/value/CashEntry.h"
+#include "domain/value/DateTime.h"
+#include "domain/value/Money.h"
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace parking {
+
+// Bản ghi phục vụ lưu trữ/khôi phục khoản thu (phần Phong - MC2).
+struct CashRecord {
+    long long entryId = 0;
+    DateTime time;
+    CashCategory category = CashCategory::TicketFee;
+    Money amount{0};
+    bool collectedAtGate = true;
+    std::optional<SessionId> sessionId;
+
+    bool operator==(const CashRecord& other) const {
+        return entryId == other.entryId &&
+               time == other.time &&
+               category == other.category &&
+               amount == other.amount &&
+               collectedAtGate == other.collectedAtGate &&
+               sessionId == other.sessionId;
+    }
+
+    bool operator!=(const CashRecord& other) const { return !(*this == other); }
+};
+
+// Các bản ghi mở rộng sẵn khung để Huy / Quý / Pho ghép phần khôi phục vào LotSnapshotData.
+struct SessionRecord {
+    SessionId id = 0;
+    ZoneType actualZone = ZoneType::Bicycle;
+    DateTime entryTime;
+    std::optional<DateTime> exitTime;
+    std::optional<ExitReason> exitReason;
+
+    bool operator==(const SessionRecord& other) const {
+        return id == other.id &&
+               actualZone == other.actualZone &&
+               entryTime == other.entryTime &&
+               exitTime == other.exitTime &&
+               exitReason == other.exitReason;
+    }
+
+    bool operator!=(const SessionRecord& other) const { return !(*this == other); }
+};
+
+struct ZoneRecord {
+    ZoneType type = ZoneType::Bicycle;
+    int capacity = 0;
+    int occupied = 0;
+    int alertThresholdPercent = 80;
+};
+
+struct TicketCardRecord {
+    std::string cardId;
+    bool inUse = false;
+};
+
+struct PassRecord {
+    std::string passId;
+    std::string plate;
+    DateTime expiresAt;
+    bool active = true;
+};
+
+struct HoldRecord {
+    SessionId sessionId = 0;
+    std::string reason;
+    DateTime placedAt;
+    bool active = true;
+};
+
+// CAM KẾT:
+// - Value Object chứa toàn bộ dữ liệu ảnh chụp trạng thái bãi xe để lưu/nạp từ IStorage.
+// - Không phụ thuộc thư viện I/O; mọi kiểm tra tính hợp lệ thực hiện ở tầng Domain.
+struct LotSnapshotData {
+    DateTime shiftStart;
+    bool overflowMotorbikeToCar = false;
+    std::vector<CashRecord> cashRecords;
+    std::vector<SessionRecord> sessionRecords;
+    std::vector<ZoneRecord> zoneRecords;
+    std::vector<TicketCardRecord> ticketCardRecords;
+    std::vector<PassRecord> passRecords;
+    std::vector<HoldRecord> holdRecords;
+};
+
+// CAM KẾT:
+// - Mã hóa / giải mã LotSnapshotData sang văn bản UTF-8 phân tách '|' (thoát '|' -> '\|', '\' -> '\\').
+// - Thuần chuỗi std::string, không dùng <sstream>/<fstream>/<cstdio>.
+// - Mọi bản ghi sai định dạng đều ném DomainError, không tự ý bỏ qua bản ghi lỗi.
+class SnapshotCodec {
+public:
+    static std::string escapeField(const std::string& raw);
+    static std::string unescapeField(const std::string& escaped);
+    static std::vector<std::string> splitLine(const std::string& line);
+
+    static std::string serialize(const LotSnapshotData& data);
+    static LotSnapshotData deserialize(const std::string& text);
+};
+
+}  // namespace parking
+
+#endif  // PARKING_DOMAIN_VALUE_LOT_SNAPSHOT_DATA_H

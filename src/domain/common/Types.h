@@ -23,6 +23,23 @@ namespace parking
         Normal,
         LostCard
     }; // ra bình thường / ra ngoại lệ (mất thẻ)
+    // --- Bổ sung từ khung của Phong (nhánh TranNguyenPhong_), giữ nguyên tên/giá trị ---
+    // Phân khu đỗ xe (cùng thứ tự với VehicleType).
+    enum class ZoneType
+    {
+        Bicycle = 0,
+        Motorbike = 1,
+        Car = 2
+    };
+    // Lý do ra bãi.
+    enum class ExitReason
+    {
+        Normal = 0,
+        LostTicketCard = 1,
+        LostMonthlyPassInLot = 2,
+        PlateTypo = 3
+    };
+
     // SessionId : ma luot gui xe, dung de dinh danh mot luot gui xe.
     using SessionId = std::uint64_t;
     // HoldId : ma giu cho, dung de dinh danh mot lenh tam giu o YC2

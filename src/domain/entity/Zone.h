@@ -8,8 +8,8 @@
 
 namespace parking {
 
-// Phân khu đỗ xe: mỗi loại xe đúng một phân khu, dùng lại VehicleType của Quý (Types.h), không tự tạo enum riêng.
-using ZoneKind = VehicleType;
+// Phân khu đỗ xe: mỗi loại xe đúng một phân khu, dùng lại ZoneType trong Types.h (khung chung), không tự tạo enum riêng.
+using ZoneKind = ZoneType;
 constexpr std::size_t kZoneCount = 3;
 
 enum class OccupancyLevel { Normal, NearFull, Full };
