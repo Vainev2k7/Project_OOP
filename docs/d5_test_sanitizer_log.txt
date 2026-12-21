@@ -1,0 +1,304 @@
+==================================================================
+D5 EVIDENCE LOG - TRAN NGUYEN PHONG (INTEGRATED 4-MEMBER REPO + D6 REFACTOR)
+Compiler : g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+CMake    : cmake version 3.28.3
+.NET SDK : 10.0.115
+Flags    : -std=c++17 -Wall -Wextra -Wpedantic (-g -fsanitize=address,undefined)
+==================================================================
+
+>>> [1] ARCHITECTURAL DEPENDENCY CHECK (MUC 7 - 3-TIER PURITY)
+PASS: src/domain/ has 0 forbidden I/O or outer-layer includes.
+PASS: src/presentation/ has 0 infrastructure includes.
+
+>>> [2] CLEAN BUILD + TEST (DEFAULT / -std=c++17 -Wall -Wextra -Wpedantic)
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (0.4s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/ci-final-rel
+[  4%] Building CXX object CMakeFiles/domain_core.dir/src/domain/entity/MonthlyPass.cpp.o
+[  4%] Building CXX object CMakeFiles/domain_core.dir/src/domain/common/Types.cpp.o
+[  8%] Building CXX object CMakeFiles/domain_core.dir/src/domain/ParkingLot.cpp.o
+[  8%] Building CXX object CMakeFiles/domain_core.dir/src/domain/entity/HoldRegistry.cpp.o
+[ 10%] Building CXX object CMakeFiles/domain_core.dir/src/domain/entity/MonthlyPassRegistry.cpp.o
+[ 12%] Building CXX object CMakeFiles/domain_core.dir/src/domain/entity/ParkingSession.cpp.o
+[ 14%] Building CXX object CMakeFiles/domain_core.dir/src/domain/entity/SecurityHold.cpp.o
+[ 16%] Building CXX object CMakeFiles/domain_core.dir/src/domain/entity/SessionRegistry.cpp.o
+[ 18%] Building CXX object CMakeFiles/domain_core.dir/src/domain/entity/TicketCardPool.cpp.o
+[ 20%] Building CXX object CMakeFiles/domain_core.dir/src/domain/entity/Zone.cpp.o
+[ 22%] Building CXX object CMakeFiles/domain_core.dir/src/domain/pricing/MonthlyPassPricingPolicy.cpp.o
+[ 25%] Building CXX object CMakeFiles/domain_core.dir/src/domain/pricing/TicketPricingPolicy.cpp.o
+[ 27%] Building CXX object CMakeFiles/domain_core.dir/src/domain/service/OvernightScanner.cpp.o
+[ 29%] Building CXX object CMakeFiles/domain_core.dir/src/domain/service/ZoneOccupancyMonitor.cpp.o
+[ 31%] Building CXX object CMakeFiles/domain_core.dir/src/domain/value/DateTime.cpp.o
+[ 33%] Building CXX object CMakeFiles/domain_core.dir/src/domain/value/ExitQuote.cpp.o
+[ 35%] Building CXX object CMakeFiles/domain_core.dir/src/domain/value/FeeSchedule.cpp.o
+[ 37%] Building CXX object CMakeFiles/domain_core.dir/src/domain/value/LicensePlate.cpp.o
+[ 39%] Building CXX object CMakeFiles/domain_core.dir/src/domain/value/LotSnapshotData.cpp.o
+[ 41%] Building CXX object CMakeFiles/domain_core.dir/src/domain/value/Money.cpp.o
+[ 43%] Building CXX object CMakeFiles/domain_core.dir/src/domain/value/OccupancyAlert.cpp.o
+[ 45%] Linking CXX static library libdomain_core.a
+[ 45%] Built target domain_core
+[ 50%] Building CXX object CMakeFiles/infra_real.dir/src/infrastructure/AtomicFileWriter.cpp.o
+[ 50%] Building CXX object CMakeFiles/infra_real.dir/src/infrastructure/FileStorage.cpp.o
+[ 52%] Building CXX object CMakeFiles/infra_real.dir/src/infrastructure/SystemClock.cpp.o
+[ 54%] Linking CXX static library libinfra_real.a
+[ 54%] Built target infra_real
+[ 58%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_main.cpp.o
+[ 58%] Building CXX object CMakeFiles/parking_app.dir/src/main.cpp.o
+[ 60%] Building CXX object CMakeFiles/parking_app.dir/src/presentation/ConsoleUI.cpp.o
+[ 62%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_flow.cpp.o
+[ 64%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_mc2.cpp.o
+[ 66%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_pho_lot.cpp.o
+[ 68%] Linking CXX executable parking_app
+[ 70%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_pho_mc2.cpp.o
+[ 70%] Built target parking_app
+[ 72%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_pho_yc4.cpp.o
+[ 75%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_phong_integration.cpp.o
+[ 77%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_phong_lifetime_mc2.cpp.o
+[ 79%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_quy_clock.cpp.o
+[ 81%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_quy_datetime.cpp.o
+[ 83%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_quy_exit_quote.cpp.o
+[ 85%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_quy_fee.cpp.o
+[ 87%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_quy_hold.cpp.o
+[ 89%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_quy_hold_registry.cpp.o
+[ 91%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_quy_money.cpp.o
+[ 93%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_quy_plate.cpp.o
+[ 95%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_smoke.cpp.o
+[ 97%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_yc3.cpp.o
+[100%] Linking CXX executable parking_tests
+[100%] Built target parking_tests
+[RUN ] domain_chay_voi_fake
+[RUN ] fake_storage_gia_lap_loi_ghi
+[RUN ] zone_constructor_vi_pham_cam_ket
+[RUN ] zone_occupy_release_bien
+[RUN ] zone_level
+[RUN ] zone_doi_suc_chua_va_nguong
+[RUN ] monitor_dung_ba_canh_bao_khong_lap
+[RUN ] monitor_ba_khu_doc_lap
+[RUN ] monitor_co_lap_loi_notifier
+[RUN ] monitor_syncFrom_khong_bao_gia
+[RUN ] occupancy_alert_bat_bien
+[RUN ] pool_constructor_vi_pham
+[RUN ] pool_vong_doi_the
+[RUN ] pool_the_mat_khong_quay_lai
+[RUN ] pool_thao_tac_sai_khong_doi_trang_thai
+[RUN ] pass_het_han_dung_bien_23_59_59
+[RUN ] pass_vi_pham_cam_ket
+[RUN ] pass_gia_han_noi_tiep_va_sau_het_han
+[RUN ] pass_khoa_la_trang_thai_cuoi
+[RUN ] registry_dang_ky_va_trung_bien_so
+[RUN ] registry_gia_han
+[RUN ] registry_gia_han_khong_tao_hai_the_cung_bien_so
+[RUN ] registry_bao_mat_the_ma_khong_cap_lai
+[RUN ] registry_bao_mat_the_het_han_bi_tu_choi
+[RUN ] lifetime_log_kich_ban_mat_the
+[RUN ] pass_covers_dung_voi_fake_clock
+[RUN ] lot_the_thang_dang_ky_thu_tien_va_ghi_su_kien
+[RUN ] lot_the_thang_loi_khong_doi_bo_nho
+[RUN ] lot_bao_mat_the_thu_phi_va_khoa_the_cu
+[RUN ] lot_phan_khu_chon_khu_va_dieu_tiet
+[RUN ] lot_phan_khu_gia_tri_sai_va_loi_ghi_tep
+[RUN ] lot_canh_bao_day_va_notifier_loi_khong_chan
+[RUN ] lot_snapshot_khoi_phuc_khu_the_thang_dieu_tiet
+[RUN ] codec_zone_card_pass_vong_tron_va_dong_hong
+[RUN ] lot_nap_ban_chup_hong_khong_doi_trang_thai
+[RUN ] entity_restore_vi_pham_cam_ket
+[RUN ] flow_gio_dong_cong
+[RUN ] flow_phi_qua_dem_va_ra_soat
+[RUN ] flow_the_thang_het_han_khi_dang_gui
+[RUN ] flow_doi_bieu_phi_giua_ngay
+[RUN ] flow_dieu_tiet_chiem_va_tra_dung_khu_o_to
+[RUN ] flow_nhap_trung_nhap_sai
+[RUN ] flow_nham_bien_so
+[RUN ] flow_mat_the_luot
+[RUN ] flow_mat_the_thang_khi_xe_trong_bai
+[RUN ] flow_ghi_loi_giua_thao_tac_khong_doi_gi
+[RUN ] flow_tam_giu_chan_ca_ba_duong_ra
+[RUN ] flow_bao_gia_cu_qua_moc_dong_cong_bi_tu_choi
+[RUN ] flow_ca_giap_ranh_tu_luong_that
+[RUN ] flow_notifier_loi_khong_chan_vao_ra
+[RUN ] flow_luu_va_nap_lai_toan_bo
+[RUN ] mc2_atomic_file_writer_va_file_storage
+[RUN ] mc2_in_memory_storage_fake
+[RUN ] yc3_cash_entry_va_ledger
+[RUN ] yc3_shift_report_va_exporters
+[RUN ] yc3_tong_doanh_thu_ca_tran_so
+[RUN ] phong_snapshot_codec_escape_va_validate
+[RUN ] phong_parking_lot_cash_va_strong_guarantee
+[RUN ] phong_parking_lot_shift_report_va_failing_exporter
+[RUN ] phong_parking_lot_file_storage_roundtrip_va_corrupt_snapshot
+[RUN ] d5_mc2_lifetime_log_raii_va_thu_tu_huy
+  --- Kich ban MC2 (A): Thu tu khoi tao & huy nguoc 3 tang ---
+  [CREATE ] Infra::FakeClock (bi quan sat)
+  [CREATE ] Infra::FileStorage (bi quan sat)
+  [CREATE ] Infra::RecordingNotifier (bi quan sat)
+  [CREATE ] Domain::ParkingLot (so huu sessions_, ledger_, reports_ theo thu tu)
+  [ACTION ] ParkingLot::recordGateCash -> ghi events.log + AtomicFileWriter(lot_state.dat)
+  [DESTROY] Domain::ParkingLot (so huu sessions_, ledger_, reports_ theo thu tu)
+  [CHECK  ] ParkingLot da huy truoc ha tang -> khong tham chieu treo
+  [DESTROY] Infra::RecordingNotifier (bi quan sat)
+  [DESTROY] Infra::FileStorage (bi quan sat)
+  [DESTROY] Infra::FakeClock (bi quan sat)
+  --- Kich ban MC2 (B): RAII AtomicFileWriter unwind khi co ngoai le ---
+  [CREATE ] RAII::AtomicFileWriter(lot_state.dat.tmp)
+  [THROW  ] Gia lap ngoai le giua chung truoc commit()
+  [DESTROY] RAII::AtomicFileWriter(lot_state.dat.tmp)
+  [CAUGHT ] Sau stack unwind: FILE* da dong va tep .tmp da bi xoa
+OK: 656 checks, 0 failures
+
+>>> [3] CLEAN DEBUG BUILD + TEST UNDER ADDRESS & UB SANITIZER (-fsanitize=address,undefined)
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (0.4s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/ci-final-asan
+[  2%] Building CXX object CMakeFiles/domain_core.dir/src/domain/entity/MonthlyPass.cpp.o
+[  4%] Building CXX object CMakeFiles/domain_core.dir/src/domain/ParkingLot.cpp.o
+[  8%] Building CXX object CMakeFiles/domain_core.dir/src/domain/entity/HoldRegistry.cpp.o
+[  8%] Building CXX object CMakeFiles/domain_core.dir/src/domain/common/Types.cpp.o
+[ 10%] Building CXX object CMakeFiles/domain_core.dir/src/domain/entity/MonthlyPassRegistry.cpp.o
+[ 12%] Building CXX object CMakeFiles/domain_core.dir/src/domain/entity/ParkingSession.cpp.o
+[ 14%] Building CXX object CMakeFiles/domain_core.dir/src/domain/entity/SecurityHold.cpp.o
+[ 16%] Building CXX object CMakeFiles/domain_core.dir/src/domain/entity/SessionRegistry.cpp.o
+[ 18%] Building CXX object CMakeFiles/domain_core.dir/src/domain/entity/TicketCardPool.cpp.o
+[ 20%] Building CXX object CMakeFiles/domain_core.dir/src/domain/entity/Zone.cpp.o
+[ 22%] Building CXX object CMakeFiles/domain_core.dir/src/domain/pricing/MonthlyPassPricingPolicy.cpp.o
+[ 25%] Building CXX object CMakeFiles/domain_core.dir/src/domain/pricing/TicketPricingPolicy.cpp.o
+[ 27%] Building CXX object CMakeFiles/domain_core.dir/src/domain/service/OvernightScanner.cpp.o
+[ 29%] Building CXX object CMakeFiles/domain_core.dir/src/domain/service/ZoneOccupancyMonitor.cpp.o
+[ 31%] Building CXX object CMakeFiles/domain_core.dir/src/domain/value/DateTime.cpp.o
+[ 33%] Building CXX object CMakeFiles/domain_core.dir/src/domain/value/ExitQuote.cpp.o
+[ 35%] Building CXX object CMakeFiles/domain_core.dir/src/domain/value/FeeSchedule.cpp.o
+[ 37%] Building CXX object CMakeFiles/domain_core.dir/src/domain/value/LicensePlate.cpp.o
+[ 39%] Building CXX object CMakeFiles/domain_core.dir/src/domain/value/LotSnapshotData.cpp.o
+[ 41%] Building CXX object CMakeFiles/domain_core.dir/src/domain/value/Money.cpp.o
+[ 43%] Building CXX object CMakeFiles/domain_core.dir/src/domain/value/OccupancyAlert.cpp.o
+[ 45%] Linking CXX static library libdomain_core.a
+[ 45%] Built target domain_core
+[ 47%] Building CXX object CMakeFiles/infra_real.dir/src/infrastructure/AtomicFileWriter.cpp.o
+[ 50%] Building CXX object CMakeFiles/infra_real.dir/src/infrastructure/FileStorage.cpp.o
+[ 52%] Building CXX object CMakeFiles/infra_real.dir/src/infrastructure/SystemClock.cpp.o
+[ 54%] Linking CXX static library libinfra_real.a
+[ 54%] Built target infra_real
+[ 56%] Building CXX object CMakeFiles/parking_app.dir/src/main.cpp.o
+[ 58%] Building CXX object CMakeFiles/parking_app.dir/src/presentation/ConsoleUI.cpp.o
+[ 60%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_flow.cpp.o
+[ 62%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_main.cpp.o
+[ 64%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_mc2.cpp.o
+[ 66%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_pho_lot.cpp.o
+[ 68%] Linking CXX executable parking_app
+[ 70%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_pho_mc2.cpp.o
+[ 70%] Built target parking_app
+[ 72%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_pho_yc4.cpp.o
+[ 75%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_phong_integration.cpp.o
+[ 77%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_phong_lifetime_mc2.cpp.o
+[ 79%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_quy_clock.cpp.o
+[ 81%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_quy_datetime.cpp.o
+[ 83%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_quy_exit_quote.cpp.o
+[ 85%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_quy_fee.cpp.o
+[ 87%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_quy_hold.cpp.o
+[ 89%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_quy_hold_registry.cpp.o
+[ 91%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_quy_money.cpp.o
+[ 93%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_quy_plate.cpp.o
+[ 95%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_smoke.cpp.o
+[ 97%] Building CXX object CMakeFiles/parking_tests.dir/tests/test_yc3.cpp.o
+[100%] Linking CXX executable parking_tests
+[100%] Built target parking_tests
+[RUN ] domain_chay_voi_fake
+[RUN ] fake_storage_gia_lap_loi_ghi
+[RUN ] zone_constructor_vi_pham_cam_ket
+[RUN ] zone_occupy_release_bien
+[RUN ] zone_level
+[RUN ] zone_doi_suc_chua_va_nguong
+[RUN ] monitor_dung_ba_canh_bao_khong_lap
+[RUN ] monitor_ba_khu_doc_lap
+[RUN ] monitor_co_lap_loi_notifier
+[RUN ] monitor_syncFrom_khong_bao_gia
+[RUN ] occupancy_alert_bat_bien
+[RUN ] pool_constructor_vi_pham
+[RUN ] pool_vong_doi_the
+[RUN ] pool_the_mat_khong_quay_lai
+[RUN ] pool_thao_tac_sai_khong_doi_trang_thai
+[RUN ] pass_het_han_dung_bien_23_59_59
+[RUN ] pass_vi_pham_cam_ket
+[RUN ] pass_gia_han_noi_tiep_va_sau_het_han
+[RUN ] pass_khoa_la_trang_thai_cuoi
+[RUN ] registry_dang_ky_va_trung_bien_so
+[RUN ] registry_gia_han
+[RUN ] registry_gia_han_khong_tao_hai_the_cung_bien_so
+[RUN ] registry_bao_mat_the_ma_khong_cap_lai
+[RUN ] registry_bao_mat_the_het_han_bi_tu_choi
+[RUN ] lifetime_log_kich_ban_mat_the
+[RUN ] pass_covers_dung_voi_fake_clock
+[RUN ] lot_the_thang_dang_ky_thu_tien_va_ghi_su_kien
+[RUN ] lot_the_thang_loi_khong_doi_bo_nho
+[RUN ] lot_bao_mat_the_thu_phi_va_khoa_the_cu
+[RUN ] lot_phan_khu_chon_khu_va_dieu_tiet
+[RUN ] lot_phan_khu_gia_tri_sai_va_loi_ghi_tep
+[RUN ] lot_canh_bao_day_va_notifier_loi_khong_chan
+[RUN ] lot_snapshot_khoi_phuc_khu_the_thang_dieu_tiet
+[RUN ] codec_zone_card_pass_vong_tron_va_dong_hong
+[RUN ] lot_nap_ban_chup_hong_khong_doi_trang_thai
+[RUN ] entity_restore_vi_pham_cam_ket
+[RUN ] flow_gio_dong_cong
+[RUN ] flow_phi_qua_dem_va_ra_soat
+[RUN ] flow_the_thang_het_han_khi_dang_gui
+[RUN ] flow_doi_bieu_phi_giua_ngay
+[RUN ] flow_dieu_tiet_chiem_va_tra_dung_khu_o_to
+[RUN ] flow_nhap_trung_nhap_sai
+[RUN ] flow_nham_bien_so
+[RUN ] flow_mat_the_luot
+[RUN ] flow_mat_the_thang_khi_xe_trong_bai
+[RUN ] flow_ghi_loi_giua_thao_tac_khong_doi_gi
+[RUN ] flow_tam_giu_chan_ca_ba_duong_ra
+[RUN ] flow_bao_gia_cu_qua_moc_dong_cong_bi_tu_choi
+[RUN ] flow_ca_giap_ranh_tu_luong_that
+[RUN ] flow_notifier_loi_khong_chan_vao_ra
+[RUN ] flow_luu_va_nap_lai_toan_bo
+[RUN ] mc2_atomic_file_writer_va_file_storage
+[RUN ] mc2_in_memory_storage_fake
+[RUN ] yc3_cash_entry_va_ledger
+[RUN ] yc3_shift_report_va_exporters
+[RUN ] yc3_tong_doanh_thu_ca_tran_so
+[RUN ] phong_snapshot_codec_escape_va_validate
+[RUN ] phong_parking_lot_cash_va_strong_guarantee
+[RUN ] phong_parking_lot_shift_report_va_failing_exporter
+[RUN ] phong_parking_lot_file_storage_roundtrip_va_corrupt_snapshot
+[RUN ] d5_mc2_lifetime_log_raii_va_thu_tu_huy
+  --- Kich ban MC2 (A): Thu tu khoi tao & huy nguoc 3 tang ---
+  [CREATE ] Infra::FakeClock (bi quan sat)
+  [CREATE ] Infra::FileStorage (bi quan sat)
+  [CREATE ] Infra::RecordingNotifier (bi quan sat)
+  [CREATE ] Domain::ParkingLot (so huu sessions_, ledger_, reports_ theo thu tu)
+  [ACTION ] ParkingLot::recordGateCash -> ghi events.log + AtomicFileWriter(lot_state.dat)
+  [DESTROY] Domain::ParkingLot (so huu sessions_, ledger_, reports_ theo thu tu)
+  [CHECK  ] ParkingLot da huy truoc ha tang -> khong tham chieu treo
+  [DESTROY] Infra::RecordingNotifier (bi quan sat)
+  [DESTROY] Infra::FileStorage (bi quan sat)
+  [DESTROY] Infra::FakeClock (bi quan sat)
+  --- Kich ban MC2 (B): RAII AtomicFileWriter unwind khi co ngoai le ---
+  [CREATE ] RAII::AtomicFileWriter(lot_state.dat.tmp)
+  [THROW  ] Gia lap ngoai le giua chung truoc commit()
+  [DESTROY] RAII::AtomicFileWriter(lot_state.dat.tmp)
+  [CAUGHT ] Sau stack unwind: FILE* da dong va tep .tmp da bi xoa
+OK: 656 checks, 0 failures
+
+>>> [4] .NET 8 C# TRANSLATION TESTS (xUnit)
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Parking.Translation -> /home/antigravity/repo_ci_test/port_csharp/Parking.Translation/bin/Debug/net8.0/Parking.Translation.dll
+  Parking.Translation.Tests -> /home/antigravity/repo_ci_test/port_csharp/Parking.Translation.Tests/bin/Debug/net8.0/Parking.Translation.Tests.dll
+Test run for /home/antigravity/repo_ci_test/port_csharp/Parking.Translation.Tests/bin/Debug/net8.0/Parking.Translation.Tests.dll (.NETCoreApp,Version=v8.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    15, Skipped:     0, Total:    15, Duration: 65 ms - Parking.Translation.Tests.dll (net8.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.

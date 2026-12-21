@@ -1,0 +1,38 @@
+# Nhật ký sử dụng AI, AI-audit & Bài phản tư cá nhân (D7) — Trần Nguyên Phong
+
+> **Công cụ sử dụng**: Trợ lý lập trình AI (Antigravity / Gemini) hỗ trợ trong quá trình gỡ xung đột Git, rà soát thiết kế, biên dịch kiểm thử và soạn nháp tài liệu.
+> **Nguyên tắc liêm chính (Mục 12 OOPR230279)**: Ghi nhận đầy đủ các phiên làm việc thực tế; mọi mã nguồn, ca kiểm thử và lập luận mang tên Trần Nguyên Phong đều đã được tự chạy kiểm chứng, rà từng dòng và sẵn sàng giải trình/chỉnh sửa trực tiếp khi bảo vệ cá nhân không có AI (**D8**).
+
+---
+
+## 1. Nhật ký sử dụng AI cá nhân (Mục 12.3)
+
+| Phiên | Tầng & Mục đích sử dụng AI | Phần công việc chịu ảnh hưởng | Cách Phong tự kiểm chứng, rà soát & quyết định |
+| :--- | :--- | :--- | :--- |
+| **19/12/2026** | **Infrastructure & Build**: Chẩn đoán xung đột merge 5 tệp với `group/main` (`README.md`, `IStorage.h`, `IReportExporter.h`, `InMemoryStorage.h`, `TestHarness.h`) và hợp nhất `src/infra/` → `src/infrastructure/` | `IStorage.h`, `IReportExporter.h`, `FileStorage.h/.cpp`, `AtomicFileWriter.h`, `ReportExporters.h`, `InMemoryStorage.h`, `TestHarness.h`, `CMakeLists.txt`, `build.ps1`, `.gitignore` | Phát hiện và sửa lỗi nghiêm trọng **ngược thứ tự tham số** `(eventsPath, snapshotPath)` vs `main.cpp` (`"data/lot_state.dat", "data/events.log"`); khóa lỗi bằng regression test; xóa `src/infra/` & tệp `.exe` cũ; tự chạy `.\build.ps1` và CMake đạt 0 cảnh báo. |
+| **19/12/2026** | **Domain Core & C# Scaffold (D4)**: Hoàn thiện `LotSnapshotData`/`SnapshotCodec`, các phương thức của Phong trong `ParkingLot`, `ConsoleUI::handleShiftReport`, `main.cpp`, và dựng khung `.NET 8 + xUnit` trong `port_csharp/` | `LotSnapshotData.h/.cpp`, `ParkingLot.h/.cpp`, `ConsoleUI.h/.cpp`, `main.cpp`, `port_csharp/Parking.Translation*`, `test_phong_integration.cpp` | Kiểm tra tách tầng tự động (`rg`: 0 include I/O trong `src/domain/`, 0 include `infrastructure/` trong `src/presentation/`); chạy kịch bản 3 tầng thật trên `parking_app` và xác minh khôi phục từ `data/lot_state.dat`; chạy ASan/UBSan sạch & `dotnet test`. |
+| **20/12/2026** | **Kiểm thử & Bằng chứng an toàn (D5)**: Bổ sung test ghi Lifetime Log MC2 (`test_phong_lifetime_mc2.cpp`), tổng hợp log chạy thật & soạn nháp `docs/debug_phong.md`, `docs/d5_report_phong.md` | `tests/test_phong_lifetime_mc2.cpp`, `docs/d5_test_sanitizer_log.txt`, `docs/d5_lifetime_log_mc2_phong.txt`, `docs/debug_phong.md`, `docs/d5_report_phong.md` | Tự chạy `powershell -ExecutionPolicy Bypass -File .\build.ps1` trên máy Windows và kiểm tra trực tiếp thứ tự `[CREATE]`/`[THROW]`/`[DESTROY]`/`[CAUGHT]` trong log; rà từng sự cố trong `debug_phong.md` đúng sự thật đã gặp. |
+| **21/12/2026** | **Tích hợp 4 thành viên, D3, D6 & D7**: Chuyển sang nhánh tích hợp `pho/ci-test` (654 checks), kiểm chứng độ tin cậy bộ test bằng Mutation Testing (4 đột biến), rà bảng ngữ nghĩa C++/C#, thực hiện refactor `ParkingLot::recordCashInternal` + ca test tràn số, và hoàn thiện `d3_phong.md`, `d3_cpp_vs_csharp_summary_phong.md`, `d6_phong.md`, `d7_ai_log_phong.md` | `ParkingLot.h/.cpp`, `tests/test_yc3.cpp`, `docs/d3_phong.md`, `docs/d3_cpp_vs_csharp_summary_phong.md`, `docs/d5_report_phong.md`, `docs/d6_phong.md`, `docs/d7_ai_log_phong.md` | Chạy thử Mutation Test (4/4 lỗi cố ý bị bộ test bắt ngay); chạy lại toàn bộ CMake + ASan/UBSan đạt **656 checks, 0 failures** và `dotnet test` đạt **15/15**; đối chiếu trực tiếp từng file thật của Pho, Quý, Huy trước khi chốt nhận xét D6 & bảng C++/C#. |
+
+---
+
+## 2. AI-audit cá nhân (Mục 12.2 — rà 4 nhóm lỗi bắt buộc)
+
+**Đối tượng kiểm toán**: Cụm mã YC3/MC2 (`ParkingLot::loadFromStorage()`, `recordGateCash`/`recordPassCash`, `AtomicFileWriter`, `ShiftReportGenerator`), bộ test tự động, và khung dịch `port_csharp/`.
+
+| Nhóm lỗi kiểm tra (Mục 12.2) | Kết quả rà soát thực tế | Hành động đã thực hiện (Giữ / Sửa / Bác bỏ) & Lý do |
+| :--- | :--- | :--- |
+| **1. Cam kết bị phá** (setter thừa, constructor lọt trạng thái sai, thiếu ca biên) | Không có setter phá cam kết. Tuy nhiên phát hiện **2 lỗ hổng thực tế**: (a) `recordGateCash` và `recordPassCash` lặp lại 5 bước Strong Guarantee nên dễ lệch khi bảo trì; (b) bộ test ban đầu chưa có ca biên **tràn số tổng doanh thu ca** trong `ShiftReportGenerator::build()`. | **Sửa**: Tách `ParkingLot::recordCashInternal` (D6) để gom 1 đường kiểm soát duy nhất và bổ sung ca test `yc3_tong_doanh_thu_ca_tran_so` (chứng minh ném `DomainError`, không UB dưới UBSan). Đồng thời chạy Mutation Test 4 lỗi (sai biên `<= end`, quên xóa `.tmp`, chốt ca trước xuất, ngược tham số `FileStorage`) — bộ test bắt gọn **4/4**. |
+| **2. Sở hữu bị ẩn** (con trỏ thô sở hữu, `shared_ptr` thừa, tham chiếu treo) | Không dùng `new`/`delete` trần hay `shared_ptr`. Kiểm tra kỹ `ShiftReportGenerator` giữ `const SessionRegistry&` & `const CashLedger&`: cần bảo đảm `loadFromStorage()` không làm vô hiệu hóa tham chiếu và `reports_` luôn hủy trước 2 sổ. | **Giữ có kiểm chứng**: Giữ nguyên thứ tự khai báo thành viên `sessions_` → `ledger_` → `reports_` trong `ParkingLot.h`; trong `loadFromStorage()` dựng sổ tạm rồi `std::move` tại chỗ (không đổi địa chỉ sổ). Chứng minh bằng `test_phong_lifetime_mc2.cpp` + ASan (`detect_leaks=1`). |
+| **3. Lỗi dispatch** (thiếu `virtual`/`override`, slicing, destructor không ảo) | `IStorage` và `IReportExporter` đều có `virtual ~Base() = default` và `protected` copy/move chống slicing; lớp con dùng `final`/`override`. Khi rà mã tích hợp phát hiện `IPricingPolicy.h` (phần Huy) chưa có `protected` copy/move và `// CAM KẾT:`. | **Ghi vào Critique D6**: Không tự ý sửa file của Huy (tuân thủ README 5.4), mà ghi nhận chính xác trong `docs/d6_phong.md` để Huy rà và cập nhật. |
+| **4. Sai lệch ngữ nghĩa khi dịch C#** (equality, copy/tham chiếu, tràn số, null) | Rà `Zone.cs` (Pho): đã giữ đúng reference equality mặc định và thêm `Enum.IsDefined(kind)`. Rà trước hợp đồng `Money`, `FeeSchedule`, `IPricingPolicy`: chỉ rõ bẫy quên `checked`, dùng `record`/`with`, và `null` trên `PricingContext.Fee`. | **Chuẩn hóa**: Viết chi tiết thành checklist bắt buộc trong `docs/d3_cpp_vs_csharp_summary_phong.md` để rà lại toàn bộ 4 class ngay khi Quý và Huy hoàn tất bản C#. |
+
+---
+
+## 3. Bài phản tư cá nhân — Reflection (Mục 17, Thái độ D3 *Kiên trì*)
+
+Khó khăn kỹ thuật lớn nhất mình gặp trong đồ án là giai đoạn **ghép nhánh cá nhân YC3/MC2 với nhánh chung của nhóm**. Ban đầu mã nguồn chạy độc lập rất ổn, nhưng khi kéo `group/main` về thì phát sinh hàng loạt vấn đề cùng lúc: xung đột 5 tệp cốt lõi, trùng hai thư mục `src/infra/` và `src/infrastructure/`, trùng nhiều hàm `int main()` trong `tests/`, và đặc biệt là lỗi **ngược thứ tự hai tham số chuỗi của constructor `FileStorage(snapshotPath, eventsPath)`** — một lỗi cực kỳ nguy hiểm vì trình biên dịch C++ hoàn toàn không cảnh báo nhưng có thể làm `AtomicFileWriter` xóa sạch `events.log`.
+
+Bên cạnh đó, khi cài đặt `ParkingLot::loadFromStorage()`, mình từng bế tắc vì `ShiftReportGenerator` giữ hai tham chiếu `const&` nên không gán lại được, còn nếu xóa trực tiếp sổ trước khi đọc tệp thì tệp hỏng sẽ phá luôn trạng thái đang chạy. Qua việc phân tích lại vòng đời đối tượng trên stack (P3), mình chọn hướng dựng bản sao tạm cục bộ để kiểm tra toàn bộ bất biến rồi mới `std::move` vào hai sổ tại chỗ, kết hợp khóa thứ tự khai báo thành viên trong `ParkingLot.h` và chứng minh bằng Lifetime Log + AddressSanitizer + Mutation Testing.
+
+Bài học OOP quan trọng nhất mình rút ra là: **biên dịch được và test xanh chưa đủ để kết luận thiết kế an toàn**. Phải đặt rõ cam kết, kiểm tra cả ca biên lẫn ca cố tình vi phạm (như tràn số, tệp hỏng, lỗi I/O giữa chừng), giữ kỷ luật tách tầng ngay từ đầu và luôn có kiểm chứng độc lập bằng Sanitizer và kiểm thử đột biến.

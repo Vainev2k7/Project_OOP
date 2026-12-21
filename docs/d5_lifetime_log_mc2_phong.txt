@@ -1,0 +1,22 @@
+==================================================================
+D5 LIFETIME LOG (MC2 - RAII & 3-TIER OWNERSHIP) - TRAN NGUYEN PHONG
+Executed on integrated 4-member repo under: -std=c++17 -Wall -Wextra -Wpedantic -g -fsanitize=address,undefined
+==================================================================
+[RUN ] d5_mc2_lifetime_log_raii_va_thu_tu_huy
+  --- Kich ban MC2 (A): Thu tu khoi tao & huy nguoc 3 tang ---
+  [CREATE ] Infra::FakeClock (bi quan sat)
+  [CREATE ] Infra::FileStorage (bi quan sat)
+  [CREATE ] Infra::RecordingNotifier (bi quan sat)
+  [CREATE ] Domain::ParkingLot (so huu sessions_, ledger_, reports_ theo thu tu)
+  [ACTION ] ParkingLot::recordGateCash -> ghi events.log + AtomicFileWriter(lot_state.dat)
+  [DESTROY] Domain::ParkingLot (so huu sessions_, ledger_, reports_ theo thu tu)
+  [CHECK  ] ParkingLot da huy truoc ha tang -> khong tham chieu treo
+  [DESTROY] Infra::RecordingNotifier (bi quan sat)
+  [DESTROY] Infra::FileStorage (bi quan sat)
+  [DESTROY] Infra::FakeClock (bi quan sat)
+  --- Kich ban MC2 (B): RAII AtomicFileWriter unwind khi co ngoai le ---
+  [CREATE ] RAII::AtomicFileWriter(lot_state.dat.tmp)
+  [THROW  ] Gia lap ngoai le giua chung truoc commit()
+  [DESTROY] RAII::AtomicFileWriter(lot_state.dat.tmp)
+  [CAUGHT ] Sau stack unwind: FILE* da dong va tep .tmp da bi xoa
+OK: 656 checks, 0 failures

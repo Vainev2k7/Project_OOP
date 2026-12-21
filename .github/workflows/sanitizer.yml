@@ -1,0 +1,26 @@
+name: sanitizer
+
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  cpp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # CMakeLists.txt tự bật -fsanitize=address,undefined cho bản Debug trên Linux.
+      - run: cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug
+      - run: cmake --build build-debug -j
+      - name: Test với ASan, UBSan, LeakSanitizer
+        env:
+          ASAN_OPTIONS: detect_leaks=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: ./build-debug/parking_tests
+
+  csharp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test port_csharp/Parking.Translation.Tests
