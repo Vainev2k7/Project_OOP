@@ -11,15 +11,15 @@
   `ld.exe: cannot find -lasan` và `cannot find -lubsan`, kết thúc `collect2.exe: error: ld returned 1 exit status`.
 - **Chẩn đoán**: bản `g++` của MSYS2 ucrt64 (MinGW-w64) không đi kèm thư viện runtime của AddressSanitizer/UBSan. WSL cũng chưa được cài trên máy (`Windows Subsystem for Linux is not installed`) nên không dùng được đường Linux mà README mô tả.
 - **Cách khắc phục**: cài `mingw-w64-clang-x86_64-clang` và `mingw-w64-clang-x86_64-compiler-rt` bằng `pacman`, biên dịch bộ test bằng `clang++ -fsanitize=address,undefined -fno-sanitize-recover=undefined`.
-- **Kiểm chứng**: 26 ca / 142 checks, mã thoát 0, không có `runtime error` và không có báo cáo AddressSanitizer. Log đầy đủ: `docs/d5_test_sanitizer_log_pho.txt`.
-- **Hạn chế còn lại**: LeakSanitizer không được hỗ trợ trên Windows, nên chưa có bằng chứng "không rò rỉ" theo nghĩa LSan. Cần chạy lại trên Linux/WSL nếu giảng viên yêu cầu `detect_leaks=1`.
+- **Kiểm chứng**: 26 ca / 142 checks, mã thoát 0, không có `runtime error` và không có báo cáo AddressSanitizer. Số liệu hiện tại: `docs/d5_report_pho.md`.
+- **Hạn chế còn lại**: LeakSanitizer không được hỗ trợ trên Windows, nên đã bổ sung bộ đếm cấp phát (sự cố #8). Cần chạy trên Linux nếu giảng viên yêu cầu đúng LSan (`detect_leaks=1`).
 
 ## Sự cố #2 — Test lifetime log chỉ giữ log trong bộ nhớ, không có bản chạy thật để nộp (MC2 / D5)
 
 - **Triệu chứng**: test `lifetime_log_kich_ban_mat_the` kiểm tra 5 dòng log nhưng gom vào `std::vector` qua `LifetimeTrace::setSink`, nên khi chạy bộ test không thấy dòng `[CREATE]` / `[LOCK]` / `[DESTROY]` nào để đưa vào D5.
 - **Chẩn đoán**: `LifetimeTrace` mặc định không ghi gì khi chưa có sink (no-op có chủ đích, để domain không phụ thuộc I/O).
 - **Cách khắc phục**: dùng chương trình demo ngoài cây mã nguồn, đặt sink in ra `std::cout`, chạy đúng kịch bản của test (đăng ký → báo mất → hết phạm vi). Không sửa mã nguồn domain.
-- **Kiểm chứng**: thứ tự `CREATE MP-0001`, `CREATE MP-0002`, `LOCK MP-0001`, rồi `DESTROY MP-0001`, `DESTROY MP-0002` khớp với test. Log: `docs/d5_lifetime_log_mc2_pho.txt`.
+- **Kiểm chứng**: thứ tự `CREATE MP-0001`, `CREATE MP-0002`, `LOCK MP-0001`, rồi `DESTROY MP-0001`, `DESTROY MP-0002` khớp với test. Log hiện tại: `docs/d5_report_pho.md` mục 4.
 
 ## Sự cố #3 — Khung C# nhắm `net8.0` nhưng máy chỉ có runtime .NET 10 (bản dịch `Zone`)
 
@@ -60,3 +60,16 @@
 - **Triệu chứng**: PR #3 (từ `TranHoangPho`) bị merge vào `main` dù README yêu cầu có người duyệt và chạy Sanitizer trước.
 - **Cách xử lý**: `main` được đưa về commit `8e7587d` (khung dự án chung) bằng `--force-with-lease`; các nhánh `TranHoangPho`, `TranNguyenPhong_`, `NguyenVanThienQuy` giữ nguyên. Ai đã `pull` `main` trong thời gian đó phải `git fetch` rồi `git reset --hard origin/main`.
 - **Bài học**: chỉ mở PR khi đã đủ checklist trong `.github/pull_request_template.md`.
+
+## Sự cố #8 — Không kiểm được rò rỉ bộ nhớ trên Windows (MC2)
+
+- **Triệu chứng**: ASan trên Windows không kèm LeakSanitizer, WSL chưa cài.
+- **Cách khắc phục**: `tools/leak_check.cpp` thay `operator new/delete` bằng bản có đếm, chạy bộ test hai lượt và so số khối còn sống; liên kết `-static` để cấp phát của libstdc++ cũng đi qua bộ đếm.
+- **Kiểm chứng**: 0 khối rò rỉ; chạy `--selftest` (cố ý rò một khối) thì bộ đếm báo 1.
+
+## Sự cố #9 — Thẻ tháng đã báo mất vẫn được miễn tiền sau khi tích hợp (MC2 / MC3)
+
+- **Nguồn**: rà mã khi ghép nhánh `huy/pricing-session` (2026-12-21), phát hiện bằng đọc mã.
+- **Nguyên nhân**: `MonthlyPass::covers` chỉ xét thời hạn, không xét khóa; `MonthlyPassPricingPolicy` chỉ gọi `covers`.
+- **Cách sửa**: chính sách kiểm thêm `pass_.isActive()`.
+- **Kiểm chứng**: ca `flow_mat_the_thang_khi_xe_trong_bai` yêu cầu thu 4.000đ khi ra bằng thẻ đã khóa.

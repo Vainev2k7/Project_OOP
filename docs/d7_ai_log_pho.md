@@ -9,7 +9,7 @@
 | # | Việc nhờ AI | AI đã làm | Pho kiểm chứng / quyết định |
 | :-- | :--- | :--- | :--- |
 | 1 | Đối chiếu nhánh `TranHoangPho` với README và D3 trước khi hợp nhất vào `main` | Biên dịch, chạy 26 ca kiểm thử (142 checks), tìm các cấu trúc bị cấm, đối chiếu từng điều khoản README, lập danh sách điểm chưa phù hợp | Pho rà soát danh sách, quyết định mức ưu tiên xử lý từng điểm (xem các mục tiếp theo) |
-| 2 | Chạy Sanitizer | Phát hiện `g++` MinGW không có ASan và WSL chưa cài; đề xuất 3 hướng; Pho chọn cài clang trong MSYS2; AI cài và chạy | Pho quyết định hướng cài đặt; kết quả ở `docs/d5_test_sanitizer_log_pho.txt` |
+| 2 | Chạy Sanitizer | Phát hiện `g++` MinGW không có ASan và WSL chưa cài; đề xuất 3 hướng; Pho chọn cài clang trong MSYS2; AI cài và chạy | Pho quyết định hướng cài đặt; kết quả ở `docs/d5_report_pho.md` |
 | 3 | Lấy lifetime log thật | AI viết chương trình demo ngoài cây mã nguồn để in log | Pho đối chiếu thứ tự hủy với test `lifetime_log_kich_ban_mat_the` |
 | 4 | Chuyển `Zone` sang C# | AI viết `Zone.cs`, `ZoneTests.cs` dựa trên `Zone.h/.cpp` và `test_pho_yc4.cpp` | Ban đầu AI chọn so sánh theo `Kind`; Pho yêu cầu "sửa theo hướng an toàn nhất" nên đã đổi sang **so sánh theo tham chiếu** (khớp D3 4.5/10.1/10.2 và bản C++); 12 ca C# đạt. Đã chốt, xem `docs/d3_zone_cpp_vs_csharp_pho.md`. Diễn giải từng phương thức: xem mục "Diễn giải `Zone`" bên dưới |
 | 5 | Soạn tài liệu và PR template | AI soạn khung `debug_pho.md`, `d7_ai_log_pho.md`, bảng so sánh ngữ nghĩa | Pho bổ sung các sự cố domain thật và chỉnh lại nội dung |
