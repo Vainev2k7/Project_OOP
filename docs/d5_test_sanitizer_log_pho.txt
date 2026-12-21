@@ -40,3 +40,10 @@ CMake/Ninja (g++ -Wall -Wextra -Wpedantic): 0 canh bao; OK: 654 checks, 0 failur
 clang -fsanitize=address,undefined: exit 0; OK: 654 checks, 0 failures
 dotnet test: 15 dat
 CHUA kiem tra ro ri bo nho (Windows khong co LeakSanitizer)
+
+=== 2026-12-21: kiem tra tren Windows bang tools/check_all.ps1 ===
+g++: OK: 654 checks, 0 failures
+tools/leak_check.cpp (dem operator new/delete): 0 khoi chua giai phong; --selftest bat duoc 1 khoi co y
+clang ASan+UBSan: OK: 654 checks, 0 failures
+dotnet test: 26 dat
+Gioi han: bo dem chi bat ro ri qua new, khong bat malloc/FILE*.

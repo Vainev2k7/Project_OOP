@@ -149,6 +149,12 @@ cmake --build build-debug
 ./build-debug/parking_tests
 ```
 
+**Trên Windows (không có LeakSanitizer)**: chạy một lệnh để build, test, kiểm rò rỉ heap (`tools/leak_check.cpp`), ASan+UBSan (nếu có clang) và test C#:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\check_all.ps1
+```
+
 ### 6.3. Biên dịch nhanh một tệp kiểm thử đơn lẻ (Windows — MinGW / PowerShell)
 ```powershell
 # Ví dụ chạy kiểm thử lưu trữ / RAII (MC2)
