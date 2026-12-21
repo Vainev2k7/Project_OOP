@@ -1,6 +1,6 @@
 ==================================================================
 D5 LIFETIME LOG (MC2 - RAII & 3-TIER OWNERSHIP) - TRAN NGUYEN PHONG
-Executed under: -std=c++17 -Wall -Wextra -Wpedantic -g -fsanitize=address,undefined
+Executed on integrated 4-member repo under: -std=c++17 -Wall -Wextra -Wpedantic -g -fsanitize=address,undefined
 ==================================================================
 [RUN ] d5_mc2_lifetime_log_raii_va_thu_tu_huy
   --- Kich ban MC2 (A): Thu tu khoi tao & huy nguoc 3 tang ---
@@ -19,4 +19,4 @@ Executed under: -std=c++17 -Wall -Wextra -Wpedantic -g -fsanitize=address,undefi
   [THROW  ] Gia lap ngoai le giua chung truoc commit()
   [DESTROY] RAII::AtomicFileWriter(lot_state.dat.tmp)
   [CAUGHT ] Sau stack unwind: FILE* da dong va tep .tmp da bi xoa
-OK: 164 checks, 0 failures
+OK: 656 checks, 0 failures

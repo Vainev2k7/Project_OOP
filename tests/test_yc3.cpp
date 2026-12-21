@@ -12,7 +12,9 @@
 #include "infrastructure/IoError.h"
 #include "infrastructure/ReportExporters.h"
 
+#include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -182,8 +184,27 @@ TEST_CASE(yc3_shift_report_va_exporters) {
     fs::remove_all(tmpDir, ec);
 }
 
+TEST_CASE(yc3_tong_doanh_thu_ca_tran_so) {
+    SessionRegistry sessions;
+    CashLedger ledger;
+
+    const DateTime shiftStart(2026, 12, 16, 6, 0, 0);
+    const DateTime shiftEnd(2026, 12, 16, 12, 0, 0);
+    const std::int64_t halfPlus = (std::numeric_limits<std::int64_t>::max() / 2) + 1000;
+
+    ledger.record(CashEntry(1, DateTime(2026, 12, 16, 8, 0, 0),
+                            CashCategory::TicketFee, Money{halfPlus}, true, 1));
+    ledger.record(CashEntry(2, DateTime(2026, 12, 16, 9, 0, 0),
+                            CashCategory::TicketFee, Money{halfPlus}, true, 2));
+
+    ShiftReportGenerator gen(sessions, ledger, shiftStart);
+    CHECK_THROWS(gen.build(ReportMode::Preview, shiftEnd), DomainError);
+    CHECK_EQ(gen.currentShiftStart(), shiftStart);
+}
+
 int test_yc3() {
     RUN_TEST(yc3_cash_entry_va_ledger);
     RUN_TEST(yc3_shift_report_va_exporters);
+    RUN_TEST(yc3_tong_doanh_thu_ca_tran_so);
     return 0;
 }

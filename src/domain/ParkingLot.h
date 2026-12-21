@@ -120,6 +120,10 @@ private:
 
     Zone& mutableZone(ZoneKind kind) { return zones_[static_cast<std::size_t>(kind)]; }
     std::optional<CashEntry> makePassCashEntry(CashCategory category, const Money& amount, const DateTime& at) const;
+    void recordCashInternal(CashCategory category,
+                            const Money& amount,
+                            bool collectedAtGate,
+                            std::optional<SessionId> sessionId);
 
     // Sở hữu giá trị theo thứ tự an toàn vòng đời (MC2, D3 §4.2). C++ hủy ngược thứ tự khai báo nên:
     // sessions_ (cách tính tiền quan sát thẻ tháng) bị hủy trước passes_;

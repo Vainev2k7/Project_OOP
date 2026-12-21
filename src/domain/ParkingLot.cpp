@@ -77,43 +77,43 @@ bool ParkingLot::persist() {
     }
 }
 
-void ParkingLot::recordGateCash(CashCategory category,
-                                const Money& amount,
-                                std::optional<SessionId> sessionId) {
+void ParkingLot::recordCashInternal(CashCategory category,
+                                    const Money& amount,
+                                    bool collectedAtGate,
+                                    std::optional<SessionId> sessionId) {
     // Quy tắc README 3.2: Không tạo CashEntry cho khoản 0đ.
     if (amount.vnd() == 0) {
         return;
     }
 
     const DateTime at = clock_.now();
-    // Khởi tạo và kiểm tra toàn bộ bất biến CashEntry TRƯỚC khi ghi sổ / ghi log (Strong Guarantee).
-    CashEntry entry(ledger_.nextEntryId(), at, category, amount, true, sessionId);
+    // Khởi tạo và kiểm tra toàn bộ bất biến CashEntry TRƯỚC khi ghi log / ghi sổ (Strong Guarantee).
+    CashEntry entry(ledger_.nextEntryId(), at, category, amount, collectedAtGate, sessionId);
 
-    const std::string eventLine =
-        at.toString() + "|CASH_GATE|" + std::to_string(entry.entryId()) + "|" +
-        std::to_string(static_cast<int>(category)) + "|" + std::to_string(amount.vnd()) + "|" +
-        (sessionId.has_value() ? std::to_string(*sessionId) : "");
+    std::string eventLine =
+        at.toString() + (collectedAtGate ? "|CASH_GATE|" : "|CASH_PASS|") +
+        std::to_string(entry.entryId()) + "|" +
+        std::to_string(static_cast<int>(category)) + "|" + std::to_string(amount.vnd());
+    if (collectedAtGate) {
+        eventLine += "|";
+        if (sessionId.has_value()) {
+            eventLine += std::to_string(*sessionId);
+        }
+    }
     storage_.appendEvent(eventLine);
 
     ledger_.record(std::move(entry));
     persist();
 }
 
+void ParkingLot::recordGateCash(CashCategory category,
+                                const Money& amount,
+                                std::optional<SessionId> sessionId) {
+    recordCashInternal(category, amount, true, sessionId);
+}
+
 void ParkingLot::recordPassCash(CashCategory category, const Money& amount) {
-    if (amount.vnd() == 0) {
-        return;
-    }
-
-    const DateTime at = clock_.now();
-    CashEntry entry(ledger_.nextEntryId(), at, category, amount, false, std::nullopt);
-
-    const std::string eventLine =
-        at.toString() + "|CASH_PASS|" + std::to_string(entry.entryId()) + "|" +
-        std::to_string(static_cast<int>(category)) + "|" + std::to_string(amount.vnd());
-    storage_.appendEvent(eventLine);
-
-    ledger_.record(std::move(entry));
-    persist();
+    recordCashInternal(category, amount, false, std::nullopt);
 }
 
 ShiftReportData ParkingLot::previewShiftReport() const {
