@@ -8,3 +8,6 @@ build-*/
 tests/tmp/
 data/*
 !data/.gitkeep
+bin/
+obj/
+demo/
