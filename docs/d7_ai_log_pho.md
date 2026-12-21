@@ -28,7 +28,7 @@
 | :-- | :--- | :--- | :--- |
 | 1 | Gộp nhánh `huy/pricing-session` và hoàn thiện toàn bộ luồng | Sửa các chỗ lệch tên giữa mã của Huy và lớp của Quý; `ExitQuote` mang thêm lý do ra; nối vào/ra, tạm giữ, qua đêm, biểu phí vào `ParkingLot`/`ConsoleUI`; bỏ `occupyZone/releaseZone` và menu thu tiền demo; thêm `test_flow.cpp` (654 checks, ASan+UBSan sạch) | Pho yêu cầu tổng hợp cả bài; mốc 22:00 theo README (khác D3) |
 
-| 2 | Dịch nốt phần C# | `Money`, `FeeSchedule`, `IPricingPolicy`, `TicketPricingPolicy` và test (tổng 26 ca), dịch từ mã C++ của Quý và Huy | Pho yêu cầu; Quý và Huy cần đọc lại phần đứng tên mình |
+| 2 | Dịch nốt phần C# | AI dịch thử `Money`, `FeeSchedule`, `IPricingPolicy`, `TicketPricingPolicy` | Pho yêu cầu xóa: đó là phần của Quý và Huy, để hai bạn tự dịch |
 | 3 | Kiểm rò rỉ bộ nhớ trên Windows | `tools/leak_check.cpp`, `tools/check_all.ps1`; 0 khối rò rỉ | Pho chọn chưa mở PR, cả nhóm kiểm trên máy Pho trước |
 
 ## Phiên 2026-12-19 — Viết phần YC4 + MC2 và thao tác Git (trích từ lịch sử prompt)

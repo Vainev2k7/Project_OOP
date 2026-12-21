@@ -45,5 +45,5 @@ CHUA kiem tra ro ri bo nho (Windows khong co LeakSanitizer)
 g++: OK: 654 checks, 0 failures
 tools/leak_check.cpp (dem operator new/delete): 0 khoi chua giai phong; --selftest bat duoc 1 khoi co y
 clang ASan+UBSan: OK: 654 checks, 0 failures
-dotnet test: 26 dat
+dotnet test: 26 dat (sau do xoa phan dich cua Quy/Huy, con 15)
 Gioi han: bo dem chi bat ro ri qua new, khong bat malloc/FILE*.
