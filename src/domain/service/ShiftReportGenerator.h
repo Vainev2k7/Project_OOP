@@ -3,6 +3,7 @@
 
 #include "domain/common/DomainError.h"
 #include "domain/entity/CashLedger.h"
+#include "domain/entity/ParkingSession.h"
 #include "domain/entity/SessionRegistry.h"
 #include "domain/port/IReportExporter.h"
 #include "domain/value/ShiftReportData.h"
@@ -47,13 +48,13 @@ public:
         int lostMonthlyPassExits = 0;
         int plateTypoExits = 0;
 
-        for (const auto& sessionPtr : sessions_.allSessions()) {
+        for (const ParkingSession* sessionPtr : sessions_.allSessions()) {
             const ParkingSession& s = *sessionPtr;
             const DateTime& inTime = s.entryTime();
             const bool isOpen = s.isOpen();
 
             // 1. Tồn đầu ca: vào trước 'start' và tại mốc 'start' vẫn còn trong bãi
-            const bool presentAtStart = isOpen || (s.exitTime() >= start);
+            const bool presentAtStart = isOpen || (*s.exitTime() >= start);
             if (inTime < start && presentAtStart) {
                 ++carriedOver;
             }
@@ -64,7 +65,7 @@ public:
             }
 
             // 3. Lượt ra trong ca: đã đóng và exitTime thuộc [start, end)
-            if (!isOpen && s.exitTime() >= start && s.exitTime() < end) {
+            if (!isOpen && *s.exitTime() >= start && *s.exitTime() < end) {
                 ++exits;
                 switch (s.exitReason()) {
                 case ExitReason::Normal:
@@ -83,10 +84,10 @@ public:
             }
 
             // 4. Tồn cuối ca: vào trước 'end' và tại mốc 'end' vẫn còn trong bãi
-            const bool presentAtEnd = isOpen || (s.exitTime() >= end);
+            const bool presentAtEnd = isOpen || (*s.exitTime() >= end);
             if (inTime < end && presentAtEnd) {
                 ++remainingTotal;
-                ++remainingByZone[static_cast<std::size_t>(s.actualZone())];
+                ++remainingByZone[static_cast<std::size_t>(s.zoneType())];
             }
         }
 

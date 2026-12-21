@@ -21,6 +21,8 @@ public:
     HoldRegistry() = default;
     HoldRegistry(const HoldRegistry&) = delete;              // entity: xoá copy tường minh
     HoldRegistry& operator=(const HoldRegistry&) = delete;
+    HoldRegistry(HoldRegistry&&) = default;  // nạp bản chụp: thay nguyên khối
+    HoldRegistry& operator=(HoldRegistry&&) = default;
 
     HoldId placeHold(SessionId sessionId, const std::string& reason,
                      const std::string& createdBy, const DateTime& createdAt);

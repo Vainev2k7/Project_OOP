@@ -34,3 +34,9 @@ Canh bao bien dich: 0 (clang va g++ -Wall -Wextra -Wpedantic)
 [RUN ] lifetime_log_kich_ban_mat_the
 [RUN ] pass_covers_dung_voi_fake_clock
 OK: 142 checks, 0 failures
+
+=== 2026-12-21: gop nhanh huy/pricing-session (du 4 thanh vien) ===
+CMake/Ninja (g++ -Wall -Wextra -Wpedantic): 0 canh bao; OK: 654 checks, 0 failures
+clang -fsanitize=address,undefined: exit 0; OK: 654 checks, 0 failures
+dotnet test: 15 dat
+CHUA kiem tra ro ri bo nho (Windows khong co LeakSanitizer)

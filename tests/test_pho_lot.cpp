@@ -72,16 +72,14 @@ TEST_CASE(lot_phan_khu_chon_khu_va_dieu_tiet) {
     e.lot.changeZoneThreshold(ZoneKind::Motorbike, 1);  // ngưỡng phải < sức chứa nên hạ ngưỡng trước
     e.lot.changeZoneCapacity(ZoneKind::Motorbike, 2);
     CHECK_THROWS(e.lot.changeZoneCapacity(ZoneKind::Motorbike, 1), DomainError);  // sức chứa <= ngưỡng
-    e.lot.occupyZone(ZoneKind::Motorbike);
-    e.lot.occupyZone(ZoneKind::Motorbike);
+    e.lot.enterVehicle(VehicleType::Motorbike, "59A1-11111");
+    e.lot.enterVehicle(VehicleType::Motorbike, "59A1-22222");
     CHECK_THROWS(e.lot.chooseZone(VehicleType::Motorbike), DomainError);  // đầy, chưa bật điều tiết
     e.lot.setOverflowMotorbikeToCar(true);
     CHECK(e.lot.chooseZone(VehicleType::Motorbike) == ZoneKind::Car);
     CHECK(e.lot.chooseZone(VehicleType::Bicycle) == ZoneKind::Bicycle);
-    CHECK_THROWS(e.lot.occupyZone(ZoneKind::Motorbike), DomainError);  // đầy
-    e.lot.releaseZone(ZoneKind::Motorbike);
-    e.lot.releaseZone(ZoneKind::Motorbike);
-    CHECK_THROWS(e.lot.releaseZone(ZoneKind::Motorbike), DomainError);  // rỗng
+    e.lot.setOverflowMotorbikeToCar(false);
+    CHECK_THROWS(e.lot.enterVehicle(VehicleType::Motorbike, "59A1-33333"), DomainError);  // đầy
 }
 
 TEST_CASE(lot_phan_khu_gia_tri_sai_va_loi_ghi_tep) {
@@ -89,7 +87,7 @@ TEST_CASE(lot_phan_khu_gia_tri_sai_va_loi_ghi_tep) {
     CHECK_THROWS(e.lot.changeZoneCapacity(ZoneKind::Car, 0), DomainError);
     CHECK_THROWS(e.lot.changeZoneCapacity(ZoneKind::Car, -3), DomainError);
     CHECK_THROWS(e.lot.changeZoneThreshold(ZoneKind::Car, -1), DomainError);
-    e.lot.occupyZone(ZoneKind::Car);
+    e.lot.enterVehicle(VehicleType::Car, "51B2-00001");
     CHECK_THROWS(e.lot.changeZoneCapacity(ZoneKind::Car, 0), DomainError);
 
     const int before = e.lot.zone(ZoneKind::Car).capacity();
@@ -97,7 +95,7 @@ TEST_CASE(lot_phan_khu_gia_tri_sai_va_loi_ghi_tep) {
     CHECK_THROWS(e.lot.changeZoneCapacity(ZoneKind::Car, 10), infra::IoError);
     CHECK_EQ(e.lot.zone(ZoneKind::Car).capacity(), before);  // hoàn tác
     e.storage.setFailNextWrite();
-    CHECK_THROWS(e.lot.occupyZone(ZoneKind::Car), infra::IoError);
+    CHECK_THROWS(e.lot.enterVehicle(VehicleType::Car, "51B2-00002"), infra::IoError);
     CHECK_EQ(e.lot.zone(ZoneKind::Car).occupied(), 1);
 }
 
@@ -105,7 +103,7 @@ TEST_CASE(lot_canh_bao_day_va_notifier_loi_khong_chan) {
     Env e;
     e.lot.changeZoneThreshold(ZoneKind::Car, 1);
     e.lot.changeZoneCapacity(ZoneKind::Car, 2);
-    e.lot.occupyZone(ZoneKind::Car);  // còn 1 -> Sắp đầy
+    e.lot.enterVehicle(VehicleType::Car, "51B2-00001");  // còn 1 -> Sắp đầy
     CHECK(!e.notifier.alerts.empty());
 
     FakeClock c(DateTime(2026, 12, 16, 8, 0, 0));
@@ -114,7 +112,7 @@ TEST_CASE(lot_canh_bao_day_va_notifier_loi_khong_chan) {
     ParkingLot lot(c, s, bad);
     lot.changeZoneThreshold(ZoneKind::Car, 1);
     lot.changeZoneCapacity(ZoneKind::Car, 2);
-    CHECK_NOTHROW(lot.occupyZone(ZoneKind::Car));  // notifier ném vẫn không chặn nghiệp vụ
+    CHECK_NOTHROW(lot.enterVehicle(VehicleType::Car, "51B2-00001"));  // notifier ném vẫn không chặn nghiệp vụ
     CHECK_EQ(lot.zone(ZoneKind::Car).occupied(), 1);
     CHECK(bad.calls > 0);
 }
@@ -124,7 +122,7 @@ TEST_CASE(lot_snapshot_khoi_phuc_khu_the_thang_dieu_tiet) {
     a.lot.registerMonthlyPass("59A1-12345");
     a.lot.reportLostMonthlyPass("MP-0001");
     a.lot.changeZoneCapacity(ZoneKind::Motorbike, 7);
-    a.lot.occupyZone(ZoneKind::Motorbike);
+    a.lot.enterVehicle(VehicleType::Motorbike, "59A1-77777");
     a.lot.setOverflowMotorbikeToCar(true);
     CHECK(a.lot.persist());
 
@@ -162,7 +160,7 @@ TEST_CASE(codec_zone_card_pass_vong_tron_va_dong_hong) {
 
 TEST_CASE(lot_nap_ban_chup_hong_khong_doi_trang_thai) {
     Env a;
-    a.lot.occupyZone(ZoneKind::Car);
+    a.lot.enterVehicle(VehicleType::Car, "51B2-00001");
     LotSnapshotData d;
     d.zoneRecords.push_back(ZoneRecord{ZoneType::Car, 2, 5, 1});  // occupied > capacity
     a.storage.saveSnapshot(SnapshotCodec::serialize(d));

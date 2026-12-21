@@ -24,9 +24,11 @@ class ExitQuote {
     // - Bất biến, value object: == và != so mọi trường, kể cả quotedAt.
 public:
     ExitQuote(SessionId sessionId, ExitKind kind, const DateTime& quotedAt, const ExitCharges& charges);
+    ExitQuote(SessionId sessionId, ExitReason reason, const DateTime& quotedAt, const ExitCharges& charges);
 
     SessionId sessionId() const noexcept { return sessionId_; }
     ExitKind kind() const noexcept { return kind_; }
+    ExitReason reason() const noexcept { return reason_; }
     const DateTime& quotedAt() const noexcept { return quotedAt_; }
     Money baseFee() const noexcept { return charges_.baseFee; }
     int nights() const noexcept { return charges_.nights; }
@@ -44,6 +46,7 @@ public:
 private:
     SessionId sessionId_;
     ExitKind kind_;
+    ExitReason reason_;
     DateTime quotedAt_;
     ExitCharges charges_;
 };

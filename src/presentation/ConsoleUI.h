@@ -39,6 +39,18 @@ public:
     int run();
 
 private:
+    // Phần Nguyễn Văn Thiện Quý (luồng cổng & tạm giữ)
+    void handleEntry();
+    void handleNormalExit();
+    void handleExceptionExit();
+    void handleHolds();
+    std::string askPlate();
+    void payAndConfirm(const ExitQuote& quote);
+
+    // Phần Trần Gia Huy (YC1 & biểu phí)
+    void handleOvernightScan();
+    void handleFeeUpdate();
+
     // Phần Trần Hoàng Pho (YC4 & MC2)
     void showDashboard();
     void handleMonthlyPass();
@@ -46,7 +58,6 @@ private:
 
     // Phần Trần Nguyên Phong (YC3 & demo lưu trữ MC2)
     void handleShiftReport();
-    void handleRecordCashDemo();
     void handlePersist();
 
     ParkingLot& lot_;

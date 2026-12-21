@@ -22,6 +22,12 @@
 | 2 | Ghép phần Pho vào `ParkingLot`/`ConsoleUI` | Thẻ tháng, phân khu, điều tiết, lưu/nạp `ZONE/CARD/PASS`, menu 4-6, `test_pho_lot.cpp` (573 checks, ASan+UBSan sạch) | Pho cho phép AI tự quyết các chi tiết thuộc phạm vi nhánh Pho (mặc định 50 chỗ, ngưỡng 5, 150 thẻ lượt) |
 | 3 | Chưa nối phần Quý/Huy | Hold, vào/ra, tính phí lượt chưa nối vào `ParkingLot` | Pho: để chờ Huy xong rồi nối |
 
+## Phiên 2026-12-21 — Tích hợp phần của cả bốn thành viên
+
+| # | Việc nhờ AI | AI đã làm | Pho quyết định |
+| :-- | :--- | :--- | :--- |
+| 1 | Gộp nhánh `huy/pricing-session` và hoàn thiện toàn bộ luồng | Sửa các chỗ lệch tên giữa mã của Huy và lớp của Quý; `ExitQuote` mang thêm lý do ra; nối vào/ra, tạm giữ, qua đêm, biểu phí vào `ParkingLot`/`ConsoleUI`; bỏ `occupyZone/releaseZone` và menu thu tiền demo; thêm `test_flow.cpp` (654 checks, ASan+UBSan sạch) | Pho yêu cầu tổng hợp cả bài; mốc 22:00 theo README (khác D3) |
+
 ## Phiên 2026-12-19 — Viết phần YC4 + MC2 và thao tác Git (trích từ lịch sử prompt)
 
 | # | Prompt chính (rút gọn) | AI đã làm | Quyết định / kiểm chứng ghi nhận được |

@@ -2,6 +2,7 @@
 #include "domain/common/DomainError.h"
 #include "domain/entity/CashLedger.h"
 #include "domain/entity/SessionRegistry.h"
+#include "domain/pricing/TicketPricingPolicy.h"
 #include "domain/service/ShiftReportGenerator.h"
 #include "domain/value/CashEntry.h"
 #include "domain/value/DateTime.h"
@@ -68,6 +69,19 @@ void testCashEntryAndLedger() {
     CHECK_THROWS(ledger.entriesIn(t3, t1), DomainError);
 }
 
+// Thêm một lượt thẻ lượt vào sổ; có exitAt thì đóng luôn.
+void addSession(SessionRegistry& sessions, ZoneType zone, const DateTime& in,
+                std::optional<DateTime> exitAt = std::nullopt, ExitReason reason = ExitReason::Normal) {
+    const parking::SessionId id = sessions.nextId();
+    std::optional<parking::LicensePlate> plate;
+    if (zone != ZoneType::Bicycle) plate.emplace("59A1-0000" + std::to_string(id));
+    sessions.addOpen(std::make_unique<ParkingSession>(
+        id, static_cast<parking::VehicleType>(zone), zone, parking::CardKind::Ticket, "TC-" + std::to_string(id),
+        std::move(plate), in, parking::FeeSchedule(parking::FeeScheduleSpec{}),
+        std::make_unique<parking::TicketPricingPolicy>()));
+    if (exitAt) sessions.close(id, sessions.findById(id)->quoteAt(*exitAt, reason));
+}
+
 void testShiftReportAndExporters(const fs::path& tmpDir) {
     SessionRegistry sessions;
     CashLedger ledger;
@@ -77,25 +91,13 @@ void testShiftReportAndExporters(const fs::path& tmpDir) {
     const DateTime shift2End(2026, 12, 16, 18, 0, 0);
 
     // Xe 1: vao truoc ca 1 (05:30), ra trong ca 1 (09:00) -> ton dau ca + ra binh thuong
-    {
-        auto s = std::make_unique<ParkingSession>(1, ZoneType::Bicycle,
-                                                  DateTime(2026, 12, 16, 5, 30, 0));
-        s->close(DateTime(2026, 12, 16, 9, 0, 0), ExitReason::Normal);
-        sessions.addSession(std::move(s));
-    }
+    addSession(sessions, ZoneType::Bicycle, DateTime(2026, 12, 16, 5, 30, 0),
+               DateTime(2026, 12, 16, 9, 0, 0), ExitReason::Normal);
     // Xe 2: vao trong ca 1 (08:00), ra dung moc 12:00:00 -> thuoc ca 2, cuoi ca 1 van ton bai
-    {
-        auto s = std::make_unique<ParkingSession>(2, ZoneType::Motorbike,
-                                                  DateTime(2026, 12, 16, 8, 0, 0));
-        s->close(shift1End, ExitReason::LostTicketCard);
-        sessions.addSession(std::move(s));
-    }
+    addSession(sessions, ZoneType::Motorbike, DateTime(2026, 12, 16, 8, 0, 0), shift1End,
+               ExitReason::LostTicketCard);
     // Xe 3: vao trong ca 1 (10:00), chua ra -> ton cuoi ca 1 & ca 2
-    {
-        auto s = std::make_unique<ParkingSession>(3, ZoneType::Car,
-                                                  DateTime(2026, 12, 16, 10, 0, 0));
-        sessions.addSession(std::move(s));
-    }
+    addSession(sessions, ZoneType::Car, DateTime(2026, 12, 16, 10, 0, 0));
 
     ledger.record(CashEntry(1, DateTime(2026, 12, 16, 9, 0, 0),
                             CashCategory::TicketFee, Money{1000}, true, 1));

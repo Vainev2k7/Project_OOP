@@ -1,94 +1,51 @@
-#ifndef PARKING_DOMAIN_ENTITY_SESSION_REGISTRY_H
-#define PARKING_DOMAIN_ENTITY_SESSION_REGISTRY_H
+#ifndef PARKING_DOMAIN_SESSION_REGISTRY_H
+#define PARKING_DOMAIN_SESSION_REGISTRY_H
 
-#include "domain/common/DomainError.h"
-#include "domain/common/Types.h"
-#include "domain/value/DateTime.h"
-
+#include <cstddef>
+#include <map>
 #include <memory>
-#include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
+#include "domain/common/Types.h"
+#include "domain/entity/ParkingSession.h"
+#include "domain/value/ExitQuote.h"
+#include "domain/value/LicensePlate.h"
+
 namespace parking {
 
-// TẠM THỜI (placeholder) để khung domain_core biên dịch độc lập không phụ thuộc tests/.
-// Huy thay bằng ParkingSession & SessionRegistry đầy đủ khi merge nhánh cá nhân.
-// CAM KẾT: Entity không cho copy (= delete); thời điểm đóng lượt >= thời điểm vào.
-class ParkingSession {
-public:
-    ParkingSession(SessionId id, ZoneType actualZone, const DateTime& entryTime)
-        : id_(id), actualZone_(actualZone), entryTime_(entryTime) {
-        if (id_ <= 0) {
-            throw DomainError("ParkingSession: SessionId phải lớn hơn 0");
-        }
-    }
+    // Cam kết (P1):
+    // - SessionId duy nhất toàn lịch sử, nextId_ tăng dần và luôn lớn hơn mọi id đã có;
+    // - Các lượt Open không trùng biển số chuẩn hóa và không trùng (CardKind, cardCode);
+    // - Lượt Closed không bị xóa khỏi sessions_ và không bị sửa;
+    // - Hai chỉ mục mở chỉ giữ SessionId, không giữ con trỏ thô tới ParkingSession.
+    // Rule of Zero: thành viên unique_ptr tự chặn copy.
+    class SessionRegistry {
+    public:
+        SessionId nextId() const;
 
-    ParkingSession(const ParkingSession&) = delete;
-    ParkingSession& operator=(const ParkingSession&) = delete;
-    ParkingSession(ParkingSession&&) = default;
-    ParkingSession& operator=(ParkingSession&&) = default;
+        void addOpen(std::unique_ptr<ParkingSession> session);
+        void addRestored(std::unique_ptr<ParkingSession> session);
+        void close(SessionId id, const ExitQuote& finalQuote);
 
-    SessionId id() const { return id_; }
-    ZoneType actualZone() const { return actualZone_; }
-    const DateTime& entryTime() const { return entryTime_; }
-    bool isOpen() const { return !exitTime_.has_value(); }
+        bool                               isOpen(SessionId id) const;
+        const ParkingSession* findById(SessionId id) const;
+        const ParkingSession* findOpenByPlate(const LicensePlate& plate) const;
+        const ParkingSession* findOpenByCard(CardKind kind, const std::string& cardCode) const;
+        std::vector<const ParkingSession*> openSessions() const;
+        std::vector<const ParkingSession*> allSessions() const;
+        std::size_t                        openCountInZone(ZoneType zone) const;
 
-    const DateTime& exitTime() const {
-        if (!exitTime_.has_value()) {
-            throw DomainError("ParkingSession: lượt gửi chưa đóng");
-        }
-        return *exitTime_;
-    }
+    private:
+        ParkingSession* findMutableById(SessionId id);
 
-    ExitReason exitReason() const {
-        if (!exitReason_.has_value()) {
-            throw DomainError("ParkingSession: lượt gửi chưa đóng");
-        }
-        return *exitReason_;
-    }
-
-    void close(const DateTime& at, ExitReason reason) {
-        if (!isOpen() || at < entryTime_) {
-            throw DomainError("ParkingSession::close: thời điểm đóng lượt không hợp lệ");
-        }
-        exitTime_ = at;
-        exitReason_ = reason;
-    }
-
-private:
-    SessionId id_;
-    ZoneType actualZone_;
-    DateTime entryTime_;
-    std::optional<DateTime> exitTime_;
-    std::optional<ExitReason> exitReason_;
-};
-
-// CAM KẾT: Sở hữu duy nhất mọi ParkingSession bằng std::unique_ptr; không cho copy (= delete).
-class SessionRegistry {
-public:
-    SessionRegistry() = default;
-    SessionRegistry(const SessionRegistry&) = delete;
-    SessionRegistry& operator=(const SessionRegistry&) = delete;
-    SessionRegistry(SessionRegistry&&) = default;
-    SessionRegistry& operator=(SessionRegistry&&) = default;
-
-    ParkingSession& addSession(std::unique_ptr<ParkingSession> session) {
-        if (!session) {
-            throw DomainError("SessionRegistry::addSession: session không được null");
-        }
-        sessions_.push_back(std::move(session));
-        return *sessions_.back();
-    }
-
-    const std::vector<std::unique_ptr<ParkingSession>>& allSessions() const {
-        return sessions_;
-    }
-
-private:
-    std::vector<std::unique_ptr<ParkingSession>> sessions_;
-};
+        SessionId                                               nextId_{ 1 };
+        std::vector<std::unique_ptr<ParkingSession>>            sessions_;
+        std::map<std::string, SessionId>                        openByPlate_;
+        std::map<std::pair<CardKind, std::string>, SessionId>   openByCard_;
+    };
 
 }  // namespace parking
 
-#endif  // PARKING_DOMAIN_ENTITY_SESSION_REGISTRY_H
+#endif  // PARKING_DOMAIN_SESSION_REGISTRY_H

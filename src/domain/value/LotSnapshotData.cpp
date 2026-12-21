@@ -57,6 +57,33 @@ ExitReason parseExitReason(const std::string& s) {
     return static_cast<ExitReason>(code);
 }
 
+int parseEnum(const std::string& s, int max, const char* fieldName) {
+    const std::int64_t code = parseInt64Strict(s, fieldName);
+    if (code < 0 || code > max) throw DomainError(std::string("SnapshotCodec: mã nằm ngoài phạm vi ở ") + fieldName);
+    return static_cast<int>(code);
+}
+
+// Biểu phí: 9 trường version|xe đạp|xe máy|ô tô|thẻ tháng|qua đêm|phạt|cấp lại|giây đóng cổng
+std::string encodeFee(const FeeScheduleSpec& f) {
+    std::string out = std::to_string(f.version);
+    for (const Money& m : {f.bicycleFee, f.motorbikeFee, f.carFee, f.monthlyFee, f.overnightFee, f.lostCardPenalty,
+                           f.reissueFee}) {
+        out += "|" + std::to_string(m.vnd());
+    }
+    return out + "|" + std::to_string(f.gateCloseTime.secondOfDay());
+}
+
+FeeScheduleSpec parseFee(const std::vector<std::string>& fields, std::size_t at) {
+    FeeScheduleSpec f;
+    f.version = static_cast<int>(parseInt64Strict(fields[at], "fee.version"));
+    Money* money[] = {&f.bicycleFee, &f.motorbikeFee, &f.carFee, &f.monthlyFee,
+                      &f.overnightFee, &f.lostCardPenalty, &f.reissueFee};
+    for (std::size_t i = 0; i < 7; ++i) *money[i] = Money(parseInt64Strict(fields[at + 1 + i], "fee.amount"));
+    const int close = parseEnum(fields[at + 8], 86399, "fee.gateClose");
+    f.gateCloseTime = TimeOfDay(close / 3600, close / 60 % 60, close % 60);
+    return f;
+}
+
 }  // namespace
 
 std::string SnapshotCodec::escapeField(const std::string& raw) {
@@ -129,14 +156,21 @@ std::string SnapshotCodec::serialize(const LotSnapshotData& data) {
     out += "SHIFT|" + std::to_string(data.shiftStart.epochSeconds()) + "|" +
            (data.overflowMotorbikeToCar ? "1" : "0") + "\n";
 
+    out += "FEE|" + encodeFee(data.currentFee) + "\n";
+
     for (const auto& s : data.sessionRecords) {
-        out += "SESSION|" + std::to_string(s.id) + "|" +
-               std::to_string(static_cast<int>(s.actualZone)) + "|" +
-               std::to_string(s.entryTime.epochSeconds()) + "|" +
-               (s.exitTime.has_value() ? "1" : "0") + "|" +
-               (s.exitTime.has_value() ? std::to_string(s.exitTime->epochSeconds()) : "") + "|" +
-               (s.exitReason.has_value() ? std::to_string(static_cast<int>(*s.exitReason)) : "") +
-               "\n";
+        out += "SESSION|" + std::to_string(s.id) + "|" + std::to_string(static_cast<int>(s.vehicleType)) + "|" +
+               std::to_string(static_cast<int>(s.zoneType)) + "|" + std::to_string(static_cast<int>(s.cardKind)) + "|" +
+               escapeField(s.cardCode) + "|" + escapeField(s.plate) + "|" +
+               std::to_string(s.entryTime.epochSeconds()) + "|" + encodeFee(s.fee) + "|" + escapeField(s.policyKey) +
+               "|" + (s.closed ? "1" : "0");
+        if (s.closed) {
+            out += "|" + std::to_string(static_cast<int>(s.exitReason)) + "|" +
+                   std::to_string(s.exitTime.epochSeconds()) + "|" + std::to_string(s.baseFee.vnd()) + "|" +
+                   std::to_string(s.nights) + "|" + std::to_string(s.overnightFee.vnd()) + "|" +
+                   std::to_string(s.penalty.vnd());
+        }
+        out += "\n";
     }
 
     for (const auto& c : data.cashRecords) {
@@ -164,10 +198,10 @@ std::string SnapshotCodec::serialize(const LotSnapshotData& data) {
     }
 
     for (const auto& h : data.holdRecords) {
-        out += "HOLD|" + std::to_string(h.sessionId) + "|" +
-               escapeField(h.reason) + "|" +
-               std::to_string(h.placedAt.epochSeconds()) + "|" +
-               (h.active ? "1" : "0") + "\n";
+        out += "HOLD|" + std::to_string(h.holdId) + "|" + std::to_string(h.sessionId) + "|" + escapeField(h.reason) +
+               "|" + escapeField(h.createdBy) + "|" + std::to_string(h.placedAt.epochSeconds()) + "|" +
+               (h.active ? "1" : "0") + "|" + escapeField(h.liftedBy) + "|" + escapeField(h.liftNote) + "|" +
+               std::to_string(h.liftedAt.epochSeconds()) + "\n";
     }
 
     return out;
@@ -213,20 +247,36 @@ LotSnapshotData SnapshotCodec::deserialize(const std::string& text) {
             data.shiftStart = DateTime(parseInt64Strict(fields[1], "shiftStart"));
             data.overflowMotorbikeToCar = parseBoolStrict(fields[2], "overflowMotorbikeToCar");
             hasShift = true;
+        } else if (tag == "FEE") {
+            if (fields.size() != 10) {
+                throw DomainError("SnapshotCodec: dòng FEE sai số lượng trường");
+            }
+            data.currentFee = parseFee(fields, 1);
         } else if (tag == "SESSION") {
-            if (fields.size() != 7) {
+            if (fields.size() != 19 && fields.size() != 25) {
                 throw DomainError("SnapshotCodec: dòng SESSION sai số lượng trường");
             }
             SessionRecord rec;
             rec.id = parseInt64Strict(fields[1], "SessionRecord.id");
-            rec.actualZone = parseZoneType(fields[2]);
-            rec.entryTime = DateTime(parseInt64Strict(fields[3], "SessionRecord.entryTime"));
-            const bool closed = parseBoolStrict(fields[4], "SessionRecord.closed");
-            if (closed) {
-                rec.exitTime = DateTime(parseInt64Strict(fields[5], "SessionRecord.exitTime"));
-                rec.exitReason = parseExitReason(fields[6]);
-            } else if (!fields[5].empty() || !fields[6].empty()) {
-                throw DomainError("SnapshotCodec: dòng SESSION đang mở nhưng lại có exitTime/exitReason");
+            rec.vehicleType = static_cast<VehicleType>(parseEnum(fields[2], 2, "VehicleType"));
+            rec.zoneType = parseZoneType(fields[3]);
+            rec.cardKind = static_cast<CardKind>(parseEnum(fields[4], 1, "CardKind"));
+            rec.cardCode = fields[5];
+            rec.plate = fields[6];
+            rec.entryTime = DateTime(parseInt64Strict(fields[7], "SessionRecord.entryTime"));
+            rec.fee = parseFee(fields, 8);
+            rec.policyKey = fields[17];
+            rec.closed = parseBoolStrict(fields[18], "SessionRecord.closed");
+            if (rec.closed != (fields.size() == 25)) {
+                throw DomainError("SnapshotCodec: dòng SESSION không khớp trạng thái đóng/mở");
+            }
+            if (rec.closed) {
+                rec.exitReason = parseExitReason(fields[19]);
+                rec.exitTime = DateTime(parseInt64Strict(fields[20], "SessionRecord.exitTime"));
+                rec.baseFee = Money(parseInt64Strict(fields[21], "SessionRecord.baseFee"));
+                rec.nights = static_cast<int>(parseInt64Strict(fields[22], "SessionRecord.nights"));
+                rec.overnightFee = Money(parseInt64Strict(fields[23], "SessionRecord.overnightFee"));
+                rec.penalty = Money(parseInt64Strict(fields[24], "SessionRecord.penalty"));
             }
             data.sessionRecords.push_back(rec);
         } else if (tag == "CASH") {
@@ -277,14 +327,19 @@ LotSnapshotData SnapshotCodec::deserialize(const std::string& text) {
             rec.active = parseBoolStrict(fields[5], "PassRecord.active");
             data.passRecords.push_back(rec);
         } else if (tag == "HOLD") {
-            if (fields.size() != 5) {
+            if (fields.size() != 10) {
                 throw DomainError("SnapshotCodec: dòng HOLD sai số lượng trường");
             }
             HoldRecord rec;
-            rec.sessionId = parseInt64Strict(fields[1], "HoldRecord.sessionId");
-            rec.reason = fields[2];  // đã được unescape bởi splitLine
-            rec.placedAt = DateTime(parseInt64Strict(fields[3], "HoldRecord.placedAt"));
-            rec.active = parseBoolStrict(fields[4], "HoldRecord.active");
+            rec.holdId = parseInt64Strict(fields[1], "HoldRecord.holdId");
+            rec.sessionId = parseInt64Strict(fields[2], "HoldRecord.sessionId");
+            rec.reason = fields[3];  // đã được unescape bởi splitLine
+            rec.createdBy = fields[4];
+            rec.placedAt = DateTime(parseInt64Strict(fields[5], "HoldRecord.placedAt"));
+            rec.active = parseBoolStrict(fields[6], "HoldRecord.active");
+            rec.liftedBy = fields[7];
+            rec.liftNote = fields[8];
+            rec.liftedAt = DateTime(parseInt64Strict(fields[9], "HoldRecord.liftedAt"));
             data.holdRecords.push_back(rec);
         } else {
             throw DomainError("SnapshotCodec: loại bản ghi không xác định: " + tag);

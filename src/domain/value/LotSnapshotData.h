@@ -6,6 +6,7 @@
 #include "domain/entity/TicketCardPool.h"
 #include "domain/value/CashEntry.h"
 #include "domain/value/DateTime.h"
+#include "domain/value/FeeSchedule.h"
 #include "domain/value/Money.h"
 
 #include <cstdint>
@@ -36,23 +37,25 @@ struct CashRecord {
     bool operator!=(const CashRecord& other) const { return !(*this == other); }
 };
 
-// Các bản ghi mở rộng sẵn khung để Huy / Quý / Pho ghép phần khôi phục vào LotSnapshotData.
+// Lượt gửi (phần Huy): đủ dữ liệu để dựng lại qua constructor, gồm bản sao biểu phí lúc vào.
 struct SessionRecord {
     SessionId id = 0;
-    ZoneType actualZone = ZoneType::Bicycle;
+    VehicleType vehicleType = VehicleType::Motorbike;
+    ZoneType zoneType = ZoneType::Motorbike;
+    CardKind cardKind = CardKind::Ticket;
+    std::string cardCode;
+    std::string plate;  // rỗng = không có biển số (xe đạp)
     DateTime entryTime;
-    std::optional<DateTime> exitTime;
-    std::optional<ExitReason> exitReason;
-
-    bool operator==(const SessionRecord& other) const {
-        return id == other.id &&
-               actualZone == other.actualZone &&
-               entryTime == other.entryTime &&
-               exitTime == other.exitTime &&
-               exitReason == other.exitReason;
-    }
-
-    bool operator!=(const SessionRecord& other) const { return !(*this == other); }
+    FeeScheduleSpec fee;
+    std::string policyKey;
+    bool closed = false;
+    // Chỉ có nghĩa khi closed == true
+    ExitReason exitReason = ExitReason::Normal;
+    DateTime exitTime;
+    Money baseFee{0};
+    int nights = 0;
+    Money overnightFee{0};
+    Money penalty{0};
 };
 
 // Phần khôi phục của Pho (YC4/MC2). Mọi giá trị đều được kiểm lại bằng constructor/hàm restore của entity khi nạp.
@@ -76,11 +79,17 @@ struct PassRecord {
     bool active = true;  // false = đã khóa (báo mất)
 };
 
+// Lệnh tạm giữ (phần Quý), gồm cả lệnh đã gỡ (lịch sử).
 struct HoldRecord {
+    HoldId holdId = 0;
     SessionId sessionId = 0;
     std::string reason;
+    std::string createdBy;
     DateTime placedAt;
     bool active = true;
+    std::string liftedBy;
+    std::string liftNote;
+    DateTime liftedAt;
 };
 
 // CAM KẾT:
@@ -89,6 +98,7 @@ struct HoldRecord {
 struct LotSnapshotData {
     DateTime shiftStart;
     bool overflowMotorbikeToCar = false;
+    FeeScheduleSpec currentFee;
     std::vector<CashRecord> cashRecords;
     std::vector<SessionRecord> sessionRecords;
     std::vector<ZoneRecord> zoneRecords;

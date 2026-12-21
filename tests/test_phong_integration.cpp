@@ -39,7 +39,7 @@ TEST_CASE(phong_snapshot_codec_escape_va_validate) {
     LotSnapshotData data;
     data.shiftStart = DateTime(2026, 12, 16, 6, 0, 0);
     data.overflowMotorbikeToCar = true;
-    data.holdRecords.push_back({10, raw, DateTime(2026, 12, 16, 8, 30, 0), true});
+    data.holdRecords.push_back({1, 10, raw, "baove", DateTime(2026, 12, 16, 8, 30, 0), true, "", "", DateTime()});
     data.cashRecords.push_back(
         {1, DateTime(2026, 12, 16, 9, 0, 0), CashCategory::TicketFee, Money(4000), true, 10});
 

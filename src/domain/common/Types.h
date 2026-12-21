@@ -40,6 +40,18 @@ namespace parking
         PlateTypo = 3
     };
 
+    // --- Phần Huy (ParkingSession) ---
+    enum class CardKind
+    {
+        Ticket = 0,
+        MonthlyPass = 1
+    };
+    enum class SessionStatus
+    {
+        Open,
+        Closed
+    };
+
     // SessionId : ma luot gui xe, dung de dinh danh mot luot gui xe.
     using SessionId = std::uint64_t;
     // HoldId : ma giu cho, dung de dinh danh mot lenh tam giu o YC2
