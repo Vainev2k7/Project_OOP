@@ -35,3 +35,6 @@ file(GLOB TEST_SRC CONFIGURE_DEPENDS tests/*.cpp)
 add_executable(parking_tests ${TEST_SRC})
 target_include_directories(parking_tests PRIVATE tests)
 target_link_libraries(parking_tests PRIVATE domain_core infra_real)
+
+enable_testing()
+add_test(NAME parking_tests COMMAND parking_tests WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
