@@ -2,6 +2,7 @@
 #include "TestHarness.h"
 
 int test_smoke();
+int test_huy_pricing_session();
 int test_pho_yc4();
 int test_pho_mc2();
 int test_pho_lot();
@@ -21,6 +22,7 @@ int test_quy_plate();
 
 int main() {
     test_smoke();
+    test_huy_pricing_session();
     test_pho_yc4();
     test_pho_mc2();
     test_pho_lot();
