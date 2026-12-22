@@ -12,8 +12,10 @@ $failed = @()
 function Test-Step($name) { if ($LASTEXITCODE) { $script:failed += $name } }
 
 Write-Host '== 1. build + test (g++) =='
-& .\build.ps1
-Test-Step 'build/test'
+& g++ @flags @tests @src -o build\parking_tests.exe
+Test-Step 'build'
+& .\build\parking_tests.exe | Select-Object -Last 1
+Test-Step 'test'
 
 Write-Host '== 2. ro ri bo nho =='
 # -static để mọi cấp phát của libstdc++ cũng đi qua bộ đếm

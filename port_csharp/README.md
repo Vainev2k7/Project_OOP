@@ -15,7 +15,6 @@ port_csharp/
 │  ├─ Zone.cs                     # [Pho]   sealed class, private set, so sánh theo định danh thực thể
 │  └─ PricingPolicy.cs            # [Huy]   IPricingPolicy, PricingContext, TicketPricingPolicy
 └─ Parking.Translation.Tests/
-   ├─ SmokeTests.cs               # [Phong] Test khói khung project
    ├─ MoneyTests.cs               # [Quý]   Test đối chiếu cùng dữ liệu đầu vào với C++
    ├─ FeeScheduleTests.cs         # [Quý]
    ├─ ZoneTests.cs                # [Pho]

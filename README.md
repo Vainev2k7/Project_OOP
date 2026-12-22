@@ -41,7 +41,6 @@ Mỗi thành viên sở hữu ít nhất 1 yêu cầu tự chọn, 1 quyết đ�
 ```text
 parking-lot/
 ├─ CMakeLists.txt
-├─ build.ps1                # Build + test bằng g++ (không cần CMake): .\build.ps1 [-Asan] [-Run]
 ├─ src/
 │  ├─ domain/               # Thư viện tĩnh domain_core (thuần nghiệp vụ, không I/O)
 │  │  ├─ common/            # Types.h, DomainError.h, LifetimeTrace.h

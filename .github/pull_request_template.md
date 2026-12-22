@@ -6,7 +6,7 @@
 
 - [ ] Không push trực tiếp lên `main`; nhánh theo quy ước `<tên>/<việc>` hoặc tên đầu việc đã thống nhất.
 - [ ] Biên dịch sạch với `-std=c++17 -Wall -Wextra -Wpedantic`, không cảnh báo mới do phần mình thêm.
-- [ ] Toàn bộ bộ test tự động xanh (`build.ps1` hoặc `parking_tests`), 0 failures.
+- [ ] Toàn bộ bộ test tự động xanh (`parking_tests`), 0 failures.
 - [ ] Đã chạy Sanitizer (`-fsanitize=address,undefined`), không có lỗi; log lưu ở `docs/`.
 - [ ] Mã mới tuân quy ước: include guard `PARKING_*_H`, không `using namespace` trong `.h`, không `new`/`delete` sở hữu trần, không `shared_ptr`/`dynamic_cast`, khối `// CAM KẾT:` cho class quan trọng.
 - [ ] Domain không `#include` I/O hoặc `infrastructure/`/`presentation/`; `ConsoleUI` không chứa quy tắc nghiệp vụ.
