@@ -2,7 +2,6 @@
 #define PARKING_INFRA_CONSOLENOTIFIER_H
 
 #include <ostream>
-#include <string>
 
 #include "domain/port/INotifier.h"
 
@@ -12,7 +11,7 @@ namespace parking::infra {
 class ConsoleNotifier final : public INotifier {
 public:
     explicit ConsoleNotifier(std::ostream& out) : out_(out) {}
-    void notify(const std::string& message) override { out_ << "[CẢNH BÁO] " << message << '\n'; }
+    void notify(const OccupancyAlert& alert) override { out_ << "[CẢNH BÁO] " << alert.describe() << '\n'; }
 
 private:
     std::ostream& out_;

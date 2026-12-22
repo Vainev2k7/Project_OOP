@@ -5,7 +5,8 @@
 
 namespace parking {
 
-// Port: nguồn thời gian. Bản thật: infrastructure/SystemClock. Bản giả: tests/fakes/FakeClock.
+// Cổng (port) lấy giờ hiện tại. Domain chỉ biết interface này; giờ thật nằm ở infra (SystemClock),
+// giờ giả cho test nằm ở tests/fakes (FakeClock).
 class IClock {
 public:
     virtual ~IClock() = default;
@@ -14,4 +15,4 @@ public:
 
 }  // namespace parking
 
-#endif
+#endif  // PARKING_DOMAIN_ICLOCK_H
