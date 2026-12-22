@@ -215,7 +215,7 @@ void ConsoleUI::handlePersist() {
 
 // Biển số có thể chứa khoảng trắng; "-" nghĩa là không có biển số (xe đạp).
 std::string ConsoleUI::askPlate() {
-    out_ << "Biển số (nhập - nếu xe đạp): ";
+    out_ << "Biển số (nhập \"-\" nếu xe đạp): ";
     std::string plate;
     in_ >> std::ws;
     std::getline(in_, plate);
@@ -231,7 +231,7 @@ void ConsoleUI::handleEntry() {
         return;
     }
     const std::string plate = askPlate();
-    out_ << "Mã thẻ tháng (nhập - nếu gửi bằng thẻ lượt): ";
+    out_ << "Mã thẻ tháng (nhập \"-\" nếu gửi bằng thẻ lượt): ";
     std::string pass;
     if (!(in_ >> pass)) return;
     const ParkingSession& s = lot_.enterVehicle(static_cast<VehicleType>(type), plate, pass == "-" ? "" : pass);
@@ -276,7 +276,7 @@ void ConsoleUI::handleExceptionExit() {
         out_ << "Lý do không hợp lệ.\n";
         return;
     }
-    out_ << "Mã thẻ (nhập - nếu không biết mã): ";
+    out_ << "Mã thẻ (nhập \"-\" nếu không biết mã): ";
     std::string code;
     if (!(in_ >> code)) return;
     if (code == "-") code.clear();
