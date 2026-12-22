@@ -81,4 +81,4 @@ Lý do thiết kế: việc kiểm tra tập trung trong một hàm dùng chung 
 
 ---
 
-*Tổng hợp và biên tập lại bởi Claude (Claude Sonnet 5.5, Claude Code) theo yêu cầu của Trần Hoàng Pho, ngày 2026-12-22. Nội dung các mục được giữ nguyên ý nghĩa, chỉ chỉnh lại cách diễn đạt.*
+Nội dung được biên soạn lại bởi AI claude dưới sự giám sát của Pho :3
